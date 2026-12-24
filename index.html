@@ -102,7 +102,7 @@
       <div id="notice" role="status"></div>
       <ol id="laps"></ol>
       <details id="preferences">
-        <summary>Интервалы</summary>
+        <summary><span>Интервалы</span><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
         <form id="durations">
           <fieldset id="cycle">
             <label>Фокус, мин <input name="focus" type="number" min="1" max="240" required></label>
@@ -120,20 +120,21 @@
         </form>
       </details>
       <section>
-        <h2>Задачи <small id="count"></small></h2>
+        <h2><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-5M3 14l2 2 4-5M13 6h8M13 14h8M3 21h18"/></svg>Задачи <small id="count"></small></h2>
+        <template id="remove-icon"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-11 0V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6m4-6v6"/></svg></template>
         <ul id="todo"></ul>
         <form id="add-task">
           <input id="task" placeholder="Новая задача" aria-label="Новая задача" maxlength="300" required>
-          <button aria-label="Добавить задачу">+</button>
+          <button aria-label="Добавить задачу" title="Добавить задачу"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
         </form>
       </section>
       <section>
-        <h2><label for="notes">Заметки</label></h2>
+        <h2><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 4a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v11l-6 6H7a2 2 0 0 1-2-2zM13 21v-4a2 2 0 0 1 2-2h4M9 7h6M9 11h4"/></svg><label for="notes">Заметки</label></h2>
         <div id="entries"></div>
         <div class="composer">
           <time id="draft-time"></time>
           <textarea id="notes" placeholder="Новая строка…" rows="1"></textarea>
-          <button id="add-note" title="Записать (Enter)" aria-label="Записать строку">↵</button>
+          <button id="add-note" title="Записать (Enter)" aria-label="Записать строку"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 5v7a2 2 0 0 1-2 2H4m5-5-5 5 5 5"/></svg></button>
         </div>
         <small id="saved" role="status"></small>
       </section>

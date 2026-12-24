@@ -199,7 +199,7 @@
       b.setAttribute('aria-pressed', b.dataset.mode === mode);
     });
     $('phases').hidden = mode !== 'focus';
-    $('preferences').querySelector('summary').textContent = mode === 'timer' ? 'Длительность' : 'Интервалы';
+    $('preferences').querySelector('summary span').textContent = mode === 'timer' ? 'Длительность' : 'Интервалы';
     $('preferences').hidden = mode === 'watch';
     $('preferences').open = mode === 'timer' && state.timer.start === null;
     $('cycle').disabled = $('cycle').hidden = mode !== 'focus';
@@ -308,7 +308,11 @@
   };
 
   function count() {
-    $('count').textContent = state.tasks.filter(t => t.done).length + ' / ' + state.tasks.length;
+    const done = state.tasks.filter(t => t.done).length;
+    const total = state.tasks.length;
+    $('count').hidden = !total;
+    $('count').textContent = done + ' / ' + total;
+    $('count').style.setProperty('--progress', total ? 100 * done / total + '%' : '0%');
   }
   function addRow(task) {
     const li = document.createElement('li');
@@ -319,7 +323,8 @@
     box.onchange = () => { task.done = box.checked; count(); save(); };
     label.append(box, task.text);
     const remove = document.createElement('button');
-    remove.textContent = '×';
+    remove.append($('remove-icon').content.cloneNode(true));
+    remove.title = 'Удалить задачу';
     remove.setAttribute('aria-label', 'Удалить задачу ' + task.text);
     remove.onclick = () => {
       state.tasks.splice(state.tasks.indexOf(task), 1);

@@ -214,7 +214,7 @@
 .desk #laps { padding-left: 30px; max-height: 104px; overflow: auto; font-variant-numeric: tabular-nums; }
 .desk #laps:not(:empty) { margin-top: 10px; }
 .desk summary { cursor: pointer; }
-.desk #preferences > summary { text-align: center; padding-top: 11px; }
+
 .desk fieldset { border: 0; margin: 12px 0; min-width: 0; }
 .desk fieldset label { min-height: 36px; }
 .desk input, .desk textarea { font: inherit; color: inherit; accent-color: var(--accent); }
@@ -227,17 +227,135 @@
 }
 .desk input::placeholder, .desk textarea::placeholder { color: var(--desk-muted); }
 .desk input[type=number] { width: 78px; padding: 5px 8px; }
-.desk input[type=checkbox] { width: 15px; height: 15px; flex: none; }
-
-.desk section { border-top: 1px solid var(--desk-rule); margin-top: 16px; padding-top: 12px; }
-.desk h2 { font-size: 14px; font-weight: 550; margin-bottom: 8px; }
-.desk #count { font-variant-numeric: tabular-nums; }
-.desk #todo label { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; cursor: pointer; }
+.desk .glyph {
+  width: 18px;
+  height: 18px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.7;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  flex: none;
+}
+.desk #preferences > summary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  list-style: none;
+  width: fit-content;
+  margin: 7px auto 0;
+  padding: 5px 10px;
+  border-radius: 8px;
+}
+.desk #preferences summary::-webkit-details-marker { display: none; }
+.desk #preferences summary:hover { color: var(--accent); background: var(--desk-control); }
+.desk #preferences .glyph { width: 14px; height: 14px; }
+.desk #preferences[open] .glyph { transform: rotate(180deg); }
+.desk input[type=checkbox] {
+  appearance: none;
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 19px;
+  height: 19px;
+  border: 1.5px solid #768a81;
+  border-radius: 50%;
+  cursor: pointer;
+}
+.desk input[type=checkbox]:checked { background: var(--accent); border-color: var(--accent); }
+.desk #todo input::before {
+  content: '';
+  width: 8px;
+  height: 4px;
+  border: solid var(--desk-ink);
+  border-width: 0 0 2px 2px;
+  transform: translateY(-1px) rotate(-45deg) scale(0);
+}
+.desk #todo input:checked::before { transform: translateY(-1px) rotate(-45deg) scale(1); }
+.desk #cycle input[type=checkbox] { width: 36px; height: 21px; border-radius: 20px; }
+.desk #cycle input[type=checkbox]::before {
+  content: '';
+  border-radius: 50%;
+  width: 13px;
+  height: 13px;
+  background: var(--desk-muted);
+  transform: translateX(-7px);
+}
+.desk #cycle input:checked::before { background: var(--desk-ink); transform: translateX(7px); }
+.desk section { border-top: 1px solid var(--desk-rule); margin-top: 14px; padding-top: 15px; }
+.desk section h2 { justify-content: flex-start; gap: 9px; font-size: 14px; font-weight: 550; margin-bottom: 11px; }
+.desk h2 .glyph { color: var(--accent); width: 17px; height: 17px; }
+.desk #count {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  font-variant-numeric: tabular-nums;
+}
+.desk #count[hidden] { display: none; }
+.desk #count::before {
+  content: '';
+  width: 44px;
+  height: 3px;
+  border-radius: 4px;
+  background: linear-gradient(to right, var(--accent) var(--progress), var(--desk-rule) var(--progress));
+}
+.desk #todo:not(:empty) { margin-bottom: 8px; }
+.desk #todo label { display: flex; flex: 1; align-items: center; min-height: 36px; gap: 10px; overflow-wrap: anywhere; cursor: pointer; }
+.desk #todo label:hover input { border-color: var(--accent); box-shadow: 0 0 0 4px #c9ead711; }
 .desk #todo label:has(:checked) { text-decoration: line-through; color: var(--desk-muted); }
-.desk #todo button, .desk #add-task button { font-size: 18px; padding: 0; width: 34px; flex: none; }
-.desk #todo button { background: transparent; border-color: transparent; color: var(--desk-muted); }
-.desk #add-task button { color: var(--accent); }
-.desk #task { flex: 1; }
+.desk section button {
+  display: grid;
+  place-items: center;
+  padding: 0;
+  width: 32px;
+  min-height: 32px;
+  flex: none;
+  border: none;
+  border-radius: 9px;
+  color: var(--accent);
+  background: color-mix(in srgb, var(--accent) 12%, var(--desk-ink));
+}
+.desk #todo button { color: var(--desk-muted); background: transparent; }
+.desk #todo button .glyph { width: 16px; height: 16px; }
+.desk #todo button:hover { color: #f6b9a5; background: #ef967212; }
+.desk #add-task, .desk .composer {
+  align-items: center;
+  background: var(--desk-ink);
+  border: 1px solid var(--desk-rule);
+  border-radius: 13px;
+  padding: 5px 5px 5px 12px;
+  gap: 8px;
+}
+.desk #task, .desk #notes {
+  flex: 1;
+  padding: 4px 0;
+  border: 0;
+  background: transparent;
+  caret-color: var(--accent);
+  outline: none;
+}
+.desk #add-task:focus-within, .desk .composer:focus-within {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px #bde6cd10;
+}
+.desk #add-task:has(input:valid) button, .desk .composer button:enabled, .desk #add-task button:hover {
+  color: var(--desk-ink);
+  background: var(--accent);
+}
+.desk section button:enabled:active { transform: scale(.93); }
+.desk .composer button:disabled { background: transparent; opacity: .6; }
+@media (prefers-reduced-motion: no-preference) {
+  .desk section button, .desk #preferences .glyph, .desk input[type=checkbox]::before,
+  .desk input[type=checkbox], .desk #add-task, .desk .composer {
+    transition: transform 160ms var(--ease), background-color 160ms, border-color 160ms, box-shadow 160ms, color 160ms;
+  }
+}
+@media (forced-colors: active) {
+  .desk input[type=checkbox] { appearance: auto; }
+  .desk input[type=checkbox]::before { display: none; }
+}
 
 .desk #archive {
   margin: auto;
@@ -267,28 +385,11 @@
 .desk .journal-note { padding: 7px 0; border-bottom: 1px solid var(--desk-rule); }
 .desk .journal-note span { overflow-wrap: anywhere; white-space: pre-wrap; }
 .desk time { color: var(--desk-muted); font-size: 12px; font-variant-numeric: tabular-nums; }
-.desk .composer {
-  grid-template-columns: 62px minmax(0, 1fr) 30px;
-  align-items: center;
-  background: var(--desk-ink);
-  border: 1px solid var(--desk-rule);
-  border-radius: 8px;
-  padding: 3px 4px 3px 9px;
-}
+.desk .composer { grid-template-columns: 62px minmax(0, 1fr) 32px; }
 .desk #entries:not(:empty) + .composer { margin-top: 8px; }
-.desk .composer:focus-within { border-color: var(--accent); }
-.desk .composer:has(time:empty) { grid-template-columns: minmax(0, 1fr) 30px; }
+.desk .composer:has(time:empty) { grid-template-columns: minmax(0, 1fr) 32px; }
 .desk .composer time:empty { display: none; }
-.desk #notes {
-  resize: none;
-  field-sizing: content;
-  max-height: 160px;
-  padding: 4px 0;
-  background: transparent;
-  border: 0;
-}
-.desk #notes:focus-visible { outline: none; }
-.desk #add-note { color: var(--accent); min-height: 30px; padding: 0; font-size: 17px; }
+.desk #notes { resize: none; field-sizing: content; max-height: 160px; }
 .desk #entries { max-height: 240px; overflow: auto; scrollbar-width: thin; }
 .desk #saved:not(:empty) { display: block; margin-top: 5px; }
 
