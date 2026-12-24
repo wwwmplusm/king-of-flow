@@ -151,6 +151,46 @@
       Math.max(0, Math.ceil((duration(clock) - ms) / 1000)));
   }
 
+  let permissionAsked = false;
+  async function requestAlerts() {
+    if (permissionAsked || window.Notification?.permission !== 'default') return;
+    permissionAsked = true;
+    try {
+      await Notification.requestPermission();
+    } catch {
+      // The in-page alert also works where browser notifications are unavailable.
+    }
+  }
+
+  const alertBox = $('pomodoro-alert');
+  let alertTimeout;
+  function clearNotice() {
+    alertBox.textContent = '';
+    $('notice').textContent = '';
+  }
+  function expireAlert() {
+    clearTimeout(alertTimeout);
+    if (!document.hidden && alertBox.textContent) {
+      alertTimeout = setTimeout(() => { alertBox.textContent = ''; }, 12000);
+    }
+  }
+  document.addEventListener('visibilitychange', expireAlert);
+
+  function notifyPhaseEnd(focus) {
+    const title = focus.phase === 'focus' ? 'Перерыв окончен' : 'Помодоро завершён';
+    const next = names[focus.phase] + ' на ' + p[focus.phase] + ' мин';
+    const body = focus.start === null ? 'Далее — ' + next : next + '. Отсчёт уже идёт.';
+    $('notice').textContent = '';
+    alertBox.textContent = title + '. ' + body;
+    expireAlert();
+    if (document.hasFocus() || window.Notification?.permission !== 'granted') return;
+    try {
+      new Notification(title, { body, tag: 'potok-pomodoro' });
+    } catch {
+      // Some mobile browsers only support notifications via service workers.
+    }
+  }
+
   // Carry overshoot into the next phase if a background tab wakes late.
   function tick() {
     const now = Date.now();
@@ -170,8 +210,8 @@
         advance(focus, auto ? end : null);
         if (auto) focus.started = end;
       } while (focus.start !== null && elapsed(focus, now) >= duration(focus));
-      $('notice').textContent = 'Pomodoro — ' + names[focus.phase];
       save();
+      notifyPhaseEnd(focus);
     }
     const c = current();
     const watch = c === state.watch;
@@ -196,7 +236,7 @@
         button.removeAttribute('data-time');
       }
     }
-    prefix ||= $('notice').textContent;
+    prefix ||= $('notice').textContent || alertBox.textContent;
     const title = prefix ? prefix + ' — ' + playerTitle : playerTitle;
     if (document.title !== title) document.title = title;
     for (const b of $('phases').children) {
@@ -244,7 +284,7 @@
     if (state.focus.phase === b.dataset.phase) return;
     if (state.focus.started != null) archive(state.focus, Date.now());
     Object.assign(state.focus, { phase: b.dataset.phase, elapsed: 0, start: null });
-    $('notice').textContent = '';
+    clearNotice();
     save();
     tick();
   };
@@ -265,7 +305,7 @@
     edited = false;
     Object.assign(current(), fresh(state.mode));
     $('preferences').open = false;
-    $('notice').textContent = '';
+    clearNotice();
     save();
     tick();
   };
@@ -280,6 +320,7 @@
     const now = Date.now();
     if (c.start === null) {
       if (c === state.timer && c.elapsed >= duration(c)) c.elapsed = 0;
+      if (c === state.focus) requestAlerts();
       c.started ??= now;
       c.start = now;
       $('preferences').open = false;
@@ -287,7 +328,7 @@
       c.elapsed = elapsed(c, now);
       c.start = null;
     }
-    $('notice').textContent = '';
+    clearNotice();
     save();
     tick();
   };
@@ -301,7 +342,8 @@
       state.laps = [];
       renderLaps();
     }
-    $('notice').textContent = finishing ? 'Сессия сохранена' : '';
+    clearNotice();
+    if (finishing) $('notice').textContent = 'Сессия сохранена';
     save();
     tick();
   };
@@ -322,7 +364,7 @@
       if (c.started != null) archive(c, Date.now());
       advance(c, null);
     }
-    $('notice').textContent = '';
+    clearNotice();
     save();
     tick();
   };
