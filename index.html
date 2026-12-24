@@ -10,12 +10,18 @@
 <body>
   <main class="app">
     <header class="top">
-      <div class="logo"><span class="dot"></span>Поток</div>
+      <div class="logo"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 12v5m5-9v12m6-17v22m6-18v13m5-9v5"/></svg>Поток</div>
+      <nav class="quick" aria-label="Перейти к разделу"><a href="#workspace">Сессия</a><a href="#collection">Коллекция</a></nav>
       <div class="session" id="session"></div>
     </header>
 
     <section class="player">
-      <canvas id="viz"></canvas>
+      <div class="spectrum" aria-hidden="true">
+        <svg id="waves" viewBox="0 0 720 150" preserveAspectRatio="none">
+          <defs><linearGradient id="wash"><stop stop-color="var(--c1)"/><stop offset="1" stop-color="var(--c2)"/></linearGradient></defs>
+        </svg>
+        <canvas id="viz"></canvas>
+      </div>
       <div class="now">
         <span class="tag" id="cat"></span>
         <h1 id="title"></h1>
@@ -43,9 +49,13 @@
         </button>
         <span class="ctl small spacer"></span>
       </div>
+      <div class="volume">
+        <label for="vol" aria-label="Громкость"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q5 6 0 12"/></svg></label>
+        <input type="range" aria-label="Громкость" id="vol" min="0" max="100" value="80">
+      </div>
     </section>
 
-    <aside class="desk" aria-label="Рабочая сессия">
+    <aside id="workspace" class="desk" aria-label="Рабочая сессия">
       <div class="seg modes">
         <button data-mode="focus">Pomodoro</button>
         <button data-mode="timer">Таймер</button>
@@ -76,7 +86,7 @@
       <div id="notice" role="status"></div>
       <ol id="laps"></ol>
       <details id="preferences">
-        <summary>Настройки</summary>
+        <summary>Настройки интервалов</summary>
         <form id="durations">
           <fieldset id="cycle">
             <label>Фокус, мин <input name="focus" type="number" min="1" max="240" required></label>
@@ -108,7 +118,10 @@
       </section>
     </aside>
 
-    <div class="library">
+    <div class="library" id="collection">
+    <div class="tools">
+      <details name="sound">
+        <summary><svg viewBox="0 0 24 24"><path d="M3 7h4m4 0h10M3 17h10m4 0h4"/><circle cx="9" cy="7" r="2"/><circle cx="15" cy="17" r="2"/></svg>Настройки звука</summary>
     <section class="settings">
       <div class="row">
         <label>Нейромодуляция</label>
@@ -128,12 +141,11 @@
           <button data-v="90">90 мин</button>
         </div>
       </div>
-      <div class="row">
-        <label for="vol">Громкость</label>
-        <input type="range" id="vol" min="0" max="100" value="80">
-      </div>
     </section>
 
+      </details>
+      <details name="sound" id="upload-panel">
+        <summary><svg viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>Свой трек</summary>
     <section class="study" id="study">
       <label class="study-target">
         <input id="study-file" type="file" accept="audio/*,.mp3,.wav,.flac,.ogg,.m4a,.aac,.webm" aria-label="Композиция">
@@ -158,8 +170,11 @@
       </div>
     </section>
 
+      </details>
+    </div>
     <section id="song-results" class="settings" aria-live="polite"></section>
 
+    <h2>Коллекция</h2>
     <nav class="seg filter" id="filter">
       <button data-v="">Все</button>
       <button data-v="Новые">Новые</button>

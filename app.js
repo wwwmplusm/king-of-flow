@@ -66,7 +66,7 @@
       const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
       li.innerHTML = `
         <button>
-          <span class="sw" style="background:${tr.colors[0]}"></span>
+          <span class="sw" style="--a:${tr.colors[0]};--b:${tr.colors[1]}"></span>
           <span><div class="name">${esc(tr.name)}</div><div class="sub">${esc(tr.subtitle)}</div></span>
           <span class="right">${esc(tr.category)}<br>${tr.mod} Гц</span>
         </button>`;

@@ -89,6 +89,7 @@
       b.setAttribute('aria-pressed', b.dataset.mode === mode);
     });
     $('phases').hidden = mode !== 'focus';
+    $('preferences').querySelector('summary').textContent = mode === 'timer' ? 'Длительность' : 'Настройки интервалов';
     $('preferences').hidden = mode === 'watch';
     $('preferences').open = mode === 'timer' && state.timer.start === null;
     $('cycle').disabled = $('cycle').hidden = mode !== 'focus';
@@ -231,4 +232,16 @@
   renderLaps();
   setInterval(tick, 250);
   document.addEventListener('visibilitychange', tick);
+})();
+
+(() => {
+  const waves = document.getElementById('waves');
+  for (let i = 0; i < 32; i++) {
+    const line = document.createElementNS(waves.namespaceURI, 'path');
+    const t = i / 31;
+    line.setAttribute('d', `M-10 ${90 - 32*t} C130 ${155 - 155*t} 180 ${-92 + 270*t} 350 ${74 + 12*t} S540 ${-14 + 204*t} 730 ${82 - 44*t}`);
+    line.setAttribute('opacity', 0.32 + 0.6*t);
+    waves.append(line);
+  }
+  if (new URLSearchParams(location.search).has('upload')) document.getElementById('upload-panel').open = true;
 })();
