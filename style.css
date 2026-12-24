@@ -41,14 +41,8 @@ body {
   display: grid;
   gap: 24px;
 }
-#viz { width: 100%; height: 140px; display: block; }
 
 .now { display: grid; gap: 4px; }
-.tag {
-  justify-self: start;
-  font-size: 12px; font-weight: 500; letter-spacing: 0.01em;
-  color: var(--secondary);
-}
 h1 { font-size: 32px; font-weight: 500; letter-spacing: 0; line-height: 1.15; }
 #subtitle { color: var(--secondary); font-size: 14px; }
 #tune { color: var(--c1); font-size: 14px; min-height: 20px; }
@@ -160,7 +154,6 @@ input[type=range]:focus-visible { outline: 2px solid var(--c1); outline-offset: 
 .list .sub { color: var(--muted); font-size: 13px; }
 .list .right { text-align: right; color: var(--muted); font-size: 12px; line-height: 16px; font-variant-numeric: tabular-nums; }
 
-footer { color: var(--muted); font-size: 12px; line-height: 16px; text-align: center; }
 
 @media (max-width: 520px) {
   .app { padding: 24px 16px 32px; }
@@ -183,14 +176,9 @@ footer { color: var(--muted); font-size: 12px; line-height: 16px; text-align: ce
   text-align: center;
   gap: 18px;
 }
-.spectrum { position: relative; height: 132px; margin: -10px -24px 0; }
-#waves, #viz { position: absolute; inset: 0; height: 100%; width: 100%; transition: opacity .35s ease; }
-#waves { fill: none; stroke: url(#wash); stroke-width: 1.3; }
-#viz { opacity: 0; padding: 0; }
-.player:has(.playing) #waves { opacity: .12; }
-.player:has(.playing) #viz { opacity: 1; }
+.spectrum { position: relative; height: 158px; margin: -10px -24px 0; }
+#viz { display: block; width: 100%; height: 100%; }
 .now { justify-items: center; gap: 6px; overflow-wrap: anywhere; min-width: 0; }
-.tag { justify-self: center; color: color-mix(in srgb, var(--c1) 50%, white); font-size: 13px; }
 h1 { letter-spacing: -.035em; font-weight: 550; }
 .meta { justify-content: center; }
 .meta span { white-space: normal; }

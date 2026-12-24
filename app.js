@@ -68,7 +68,7 @@
         <button>
           <span class="sw" style="--a:${tr.colors[0]};--b:${tr.colors[1]}"></span>
           <span><div class="name">${esc(tr.name)}</div><div class="sub">${esc(tr.subtitle)}</div></span>
-          <span class="right">${esc(tr.category)}<br>${tr.mod} Гц</span>
+          <span class="right">${esc(tr.category)}</span>
         </button>`;
       li.querySelector('button').dataset.k = k;
       li.querySelector('button').onclick = () => play(k);
@@ -157,7 +157,6 @@
     document.documentElement.style.setProperty('--c1', tr.colors[0]);
     document.documentElement.style.setProperty('--c2', tr.colors[1]);
     document.documentElement.style.setProperty('--ink', inkOn(tr.colors[0]));
-    $('#cat').textContent = tr.category;
     $('#title').textContent = tr.name;
     $('#subtitle').textContent = tr.subtitle;
     $('#tune').textContent = tr.tune || (rt && mode !== 'rig' ? rt.label : '');
@@ -307,41 +306,58 @@
     navigator.mediaSession.setActionHandler('previoustrack', () => shift(-1));
   }
 
-  const cv = $('#viz'), g = cv.getContext('2d'), N = 64, smooth = new Float32Array(N);
-  let data = null;
+  const cv = $('#viz'), g = cv.getContext('2d');
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
+  let data, lastFrame = 0, phase = 0, level = 0, still;
 
   function draw() {
+    const now = performance.now();
+    const live = playing && !reducedMotion.matches;
+    if (live && now - lastFrame < 32 && lastFrame) return;
     const w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
-    if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+    const { colors } = presentation();
+    const key = [w, h, dpr, ...colors].join();
+    if (!live && still === key) return;
+    still = live ? null : key;
+    if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)) {
+      cv.width = Math.round(w*dpr);
+      cv.height = Math.round(h*dpr);
+    }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-
-    if (engine.analyser && playing) {
-      data = data || new Uint8Array(engine.analyser.frequencyBinCount);
+    if (live && engine.analyser) {
+      data ??= new Uint8Array(engine.analyser.frequencyBinCount);
       engine.analyser.getByteFrequencyData(data);
-    }
-    const tr = presentation(), grad = g.createLinearGradient(0, 0, w, 0);
-    grad.addColorStop(0, tr.colors[0]);
-    grad.addColorStop(1, tr.colors[1]);
-    g.fillStyle = grad;
+      level += (data.subarray(0, 64).reduce((a, b) => a + b, 0) / (64 * 255) - level) * .12;
+    } else level = 0;
+    if (live) phase += Math.min(50, now - lastFrame) * .00065;
+    lastFrame = now;
 
-    const bw = w / N, top = data ? data.length * 0.6 : 1;
-    for (let k = 0; k < N; k++) {
-      let target = 0;
-      if (data && playing) {
-        const lo = Math.floor(Math.pow(top, k / N)), hi = Math.max(lo + 1, Math.floor(Math.pow(top, (k + 1) / N)));
-        let sum = 0;
-        for (let j = lo; j < hi; j++) sum += data[j];
-        target = sum / (hi - lo) / 255;
+    const grad = g.createLinearGradient(0, 0, w, 0);
+    grad.addColorStop(0, colors[0]);
+    grad.addColorStop(.68, colors[1]);
+    grad.addColorStop(1, colors[0]);
+    g.strokeStyle = grad;
+    g.globalCompositeOperation = 'lighter';
+    // Bundles of fine contours converge at the crests and fan out in the troughs.
+    for (let band = 0; band < 2; band++) {
+      for (let i = 0; i <= 44; i++) {
+        const t = i / 44, a = phase + band * 2.4;
+        g.beginPath();
+        for (let j = 0; j <= 120; j++) {
+          const x = j / 120;
+          const y = Math.sin(x * 7.6 + a + t * 1.45) * (.18 + level * .1)
+            + Math.sin(x * 13 - a * .7 - t * 1.7) * .105
+            + (t - .5) * .17 + band * .06;
+          g.lineTo(x * w, (.48 + y) * h);
+        }
+        g.globalAlpha = (.12 + .48 * t ** 5) * (band ? .48 : 1);
+        g.lineWidth = .75;
+        g.stroke();
       }
-      smooth[k] += (target - smooth[k]) * 0.2;
-      const bh = 4 + smooth[k] * h * 0.9;
-      g.globalAlpha = 0.35 + smooth[k] * 0.65;
-      g.beginPath();
-      g.roundRect(k * bw + bw * 0.2, (h - bh) / 2, bw * 0.6, bh, bw * 0.3);
-      g.fill();
     }
     g.globalAlpha = 1;
+    g.globalCompositeOperation = 'source-over';
   }
 
   function frame() {

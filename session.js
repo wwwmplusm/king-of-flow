@@ -43,30 +43,34 @@
     node.textContent = text;
     return node;
   }
+  const lineTime = at => new Date(at).toLocaleTimeString('ru-RU');
+  function lines(note) {
+    return note.text.split(/\r?\n/).filter(text => text.trim()).map(text => ({ ...note, text }));
+  }
   function noteRow(note) {
-    const row = element('div', note.text);
+    const row = element('div', '');
     row.className = 'journal-note';
-    const time = element('time', stamp(note.at) + (note.offset == null ? '' : '  ·  +' + format(Math.floor(note.offset / 1000))));
+    const time = element('time', lineTime(note.at));
     time.dateTime = new Date(note.at).toISOString();
-    row.prepend(time);
+    time.title = stamp(note.at) + (note.offset == null ? '' : ' · +' + format(Math.floor(note.offset / 1000)));
+    row.append(time, element('span', note.text));
     return row;
   }
   function draftStatus(c) {
-    $('draft-time').textContent = c.draft?.trim() && c.draftAt != null ? stamp(c.draftAt) : '';
+    $('draft-time').textContent = c.draft && c.draftAt != null ? lineTime(c.draftAt) : '';
+    $('add-note').disabled = !c.draft?.trim();
   }
   function renderNotes() {
     const c = current();
     draftStatus(c);
     $('notes').value = c.draft || '';
-    $('add-note').disabled = !$('notes').value.trim();
-    $('entries').replaceChildren(...(c.entries || []).map(noteRow));
+    $('entries').replaceChildren(...(c.entries || []).flatMap(lines).map(noteRow));
   }
-  function draftNote(c, now) {
-    return { text: c.draft.trim(), at: c.draftAt ?? now, offset: c.draftOffset ?? null };
+  function draftLines(c, now) {
+    return lines({ text: c.draft || '', at: c.draftAt ?? now, offset: c.draftOffset ?? null });
   }
   function archive(c, end, completed = false) {
-    const notes = [...(c.entries || [])];
-    if (c.draft?.trim()) notes.unshift(draftNote(c, end));
+    const notes = [...draftLines(c, end), ...(c.entries || [])];
     if (c.started == null && !notes.length) return;
     const record = {
       phase: c.phase, start: c.started ?? notes.at(-1).at, end,
@@ -105,7 +109,7 @@
         item.append(element('small', (r.completed ? 'По таймеру' : 'Вручную') + ' · ' + stamp(r.end)));
         for (const task of r.tasks) item.append(element('p', (task.done ? '✓ ' : '○ ') + task.text));
         if (r.laps.length) item.append(element('p', 'Отсечки · ' + r.laps.map(ms => format(Math.floor(ms / 1000))).join(' · ')));
-        item.append(...r.notes.map(noteRow));
+        item.append(...r.notes.flatMap(lines).map(noteRow));
       };
       list.append(item);
     }
@@ -195,7 +199,7 @@
       b.setAttribute('aria-pressed', b.dataset.mode === mode);
     });
     $('phases').hidden = mode !== 'focus';
-    $('preferences').querySelector('summary').textContent = mode === 'timer' ? 'Длительность' : 'Настройки интервалов';
+    $('preferences').querySelector('summary').textContent = mode === 'timer' ? 'Длительность' : 'Интервалы';
     $('preferences').hidden = mode === 'watch';
     $('preferences').open = mode === 'timer' && state.timer.start === null;
     $('cycle').disabled = $('cycle').hidden = mode !== 'focus';
@@ -338,31 +342,34 @@
     e.target.reset();
     $('task').focus();
   };
-  $('notes').oninput = e => {
-    const c = current();
-    c.draft = e.target.value;
-    c.draftAt = Date.now();
-    draftStatus(c);
-    c.draftOffset = c.started == null ? null : elapsed(c, c.draftAt);
-    $('add-note').disabled = !c.draft.trim();
-    save();
-  };
-  $('add-note').onclick = () => {
+  function writeLines() {
     const c = current();
     if (!c.draft?.trim()) return;
     const now = Date.now();
     c.draftAt = now;
     c.draftOffset = c.started == null ? null : elapsed(c, now);
-    (c.entries ??= []).unshift(draftNote(c, now));
+    (c.entries ??= []).unshift(...draftLines(c, now));
     c.draft = '';
     renderNotes();
     save();
     $('notes').focus();
+  }
+  $('notes').oninput = e => {
+    const c = current();
+    if (!c.draft?.trim()) {
+      c.draftAt = Date.now();
+      c.draftOffset = c.started == null ? null : elapsed(c, c.draftAt);
+    }
+    c.draft = e.target.value;
+    if (c.draft.includes('\n') && c.draft.trim()) return writeLines();
+    draftStatus(c);
+    save();
   };
+  $('add-note').onclick = writeLines;
   $('notes').onkeydown = e => {
-    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+    if (e.key === 'Enter' && !e.isComposing) {
       e.preventDefault();
-      $('add-note').click();
+      writeLines();
     }
   };
   state.tasks.forEach(addRow);
@@ -371,16 +378,5 @@
   renderLaps();
   setInterval(tick, 250);
   document.addEventListener('visibilitychange', tick);
-})();
-
-(() => {
-  const waves = document.getElementById('waves');
-  for (let i = 0; i < 32; i++) {
-    const line = document.createElementNS(waves.namespaceURI, 'path');
-    const t = i / 31;
-    line.setAttribute('d', `M-10 ${90 - 32*t} C130 ${155 - 155*t} 180 ${-92 + 270*t} 350 ${74 + 12*t} S540 ${-14 + 204*t} 730 ${82 - 44*t}`);
-    line.setAttribute('opacity', 0.32 + 0.6*t);
-    waves.append(line);
-  }
   if (new URLSearchParams(location.search).has('upload')) document.getElementById('upload-panel').open = true;
 })();
