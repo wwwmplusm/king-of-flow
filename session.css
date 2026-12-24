@@ -1,0 +1,94 @@
+.app, .library { grid-template-columns: minmax(0, 1fr); }
+.library { display: grid; gap: 20px; align-content: start; }
+.desk {
+  background: var(--card);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  padding: 18px;
+  color: var(--text);
+  font-size: 14px;
+  --accent: color-mix(in srgb, var(--c1) 58%, #faf9f2);
+}
+@media (min-width: 980px) {
+  .app { max-width: 1100px; grid-template-columns: minmax(0, 1fr) 360px; grid-template-rows: auto auto 1fr; }
+  .desk {
+    grid-area: 2 / 2 / 4 / 3;
+    position: sticky;
+    top: 16px;
+    align-self: start;
+    max-height: calc(100dvh - 32px);
+    overflow: auto;
+    scrollbar-width: thin;
+    scrollbar-color: var(--raised) transparent;
+  }
+}
+.desk [hidden] { display: none; }
+.modes button { flex: 1; padding: 8px 3px; }
+.desk :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.dial {
+  width: 208px;
+  aspect-ratio: 1;
+  position: relative;
+  margin: 18px auto;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  font-variant-numeric: tabular-nums;
+}
+.dial svg { position: absolute; width: 100%; fill: none; stroke: var(--line); stroke-width: 4; transform: rotate(-90deg); }
+#arc { stroke: var(--accent); stroke-linecap: round; }
+.ticks { stroke: var(--secondary); stroke-width: 5; stroke-dasharray: .1 .9; }
+#phase { color: var(--accent); font-size: 12px; letter-spacing: .08em; text-transform: uppercase; }
+#remaining { font-size: 46px; line-height: 1.15; font-weight: 500; letter-spacing: -.04em; }
+#remaining.hours { font-size: 32px; }
+.desk small, .desk summary { color: var(--secondary); font-size: 13px; font-weight: 400; }
+.actions, #add-task, #todo li, .desk h2, .desk fieldset label { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.actions { justify-content: center; }
+.desk button:not(.seg button) {
+  background: var(--raised);
+  color: var(--text);
+  border: 0;
+  border-radius: 24px;
+  height: 40px;
+  padding: 0 14px;
+  font: inherit;
+  cursor: pointer;
+}
+.desk button:hover { filter: brightness(1.2); }
+.desk button:disabled { opacity: .45; cursor: default; }
+.desk #restart { padding: 10px; }
+#restart svg { width: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.desk #run { background: var(--accent); color: #131316; font-weight: 600; min-width: 42%; }
+#notice:not(:empty) { text-align: center; color: var(--accent); margin-top: 12px; }
+#laps { padding-left: 30px; max-height: 104px; overflow: auto; font-variant-numeric: tabular-nums; }
+#laps:not(:empty) { margin-top: 12px; }
+.desk summary { text-align: center; cursor: pointer; padding-top: 14px; }
+.desk fieldset { border: 0; margin: 12px 0; min-width: 0; }
+.desk fieldset label { min-height: 40px; }
+.desk input, .desk textarea { font: inherit; color: inherit; accent-color: var(--accent); }
+.desk input:not([type=checkbox]), .desk textarea {
+  background: var(--bg);
+  border: 1px solid var(--line);
+  border-radius: 9px;
+  padding: 9px 10px;
+  min-width: 0;
+}
+.desk input[type=number] { width: 78px; padding: 6px 8px; }
+.desk input[type=checkbox] { width: 17px; height: 17px; flex: none; }
+.desk section { border-top: 1px solid var(--line); margin-top: 18px; padding-top: 16px; }
+.desk h2 { font-size: 15px; font-weight: 550; margin-bottom: 10px; }
+#todo label { display: flex; align-items: center; gap: 10px; overflow-wrap: anywhere; cursor: pointer; }
+#todo label:has(:checked) { text-decoration: line-through; color: var(--secondary); }
+#todo button, #add-task button { font-size: 20px; padding: 0; width: 40px; flex: none; }
+#todo button { background: transparent; color: var(--secondary); }
+#task { flex: 1; }
+#notes { width: 100%; display: block; resize: vertical; margin-bottom: 6px; }
+@media (max-width: 400px) {
+  .desk { padding: 12px; }
+  .actions { gap: 6px; }
+  .modes button { font-size: 12px; }
+}
+.phases { background: transparent; justify-content: center; margin: -10px 0 10px; }
+.phases button { padding: 6px 10px; }
+.phases button.on { color: var(--accent); }

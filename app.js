@@ -280,7 +280,7 @@
   $('#vol').oninput = e => engine.setVolume(Math.pow(e.target.value / 100, 2));
 
   document.addEventListener('keydown', e => {
-    if (e.target.tagName === 'INPUT') return;
+    if (e.target.closest('input, textarea, .desk')) return;
     if (e.code === 'Space') { e.preventDefault(); toggle(); }
     else if (e.code === 'ArrowRight') shift(1);
     else if (e.code === 'ArrowLeft') shift(-1);

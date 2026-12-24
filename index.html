@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>Поток</title>
   <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="session.css">
 </head>
 <body>
   <main class="app">
@@ -44,6 +45,70 @@
       </div>
     </section>
 
+    <aside class="desk" aria-label="Рабочая сессия">
+      <div class="seg modes">
+        <button data-mode="focus">Pomodoro</button>
+        <button data-mode="timer">Таймер</button>
+        <button data-mode="watch">Секундомер</button>
+      </div>
+      <div class="dial">
+        <svg viewBox="0 0 220 220" aria-hidden="true">
+          <circle cx="110" cy="110" r="104" />
+          <circle cx="110" cy="110" r="104" pathLength="100" id="arc" />
+          <circle cx="110" cy="110" r="94" pathLength="60" class="ticks" />
+        </svg>
+        <span id="phase"></span>
+        <strong role="timer" id="remaining"></strong>
+        <small id="round"></small>
+      </div>
+      <div class="phases seg" id="phases" aria-label="Этап Pomodoro">
+        <button data-phase="focus">Фокус</button>
+        <button data-phase="short">Перерыв</button>
+        <button data-phase="long">Отдых</button>
+      </div>
+      <div class="actions">
+        <button id="restart" aria-label="Сбросить отсчёт" title="Сбросить отсчёт">
+          <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg>
+        </button>
+        <button id="run"></button>
+        <button id="advance"></button>
+      </div>
+      <div id="notice" role="status"></div>
+      <ol id="laps"></ol>
+      <details id="preferences">
+        <summary>Настройки</summary>
+        <form id="durations">
+          <fieldset id="cycle">
+            <label>Фокус, мин <input name="focus" type="number" min="1" max="240" required></label>
+            <label>Перерыв, мин <input name="short" type="number" min="1" max="120" required></label>
+            <label>Долгий отдых, мин <input name="long" type="number" min="1" max="240" required></label>
+            <label>До отдыха, раундов <input name="every" type="number" min="1" max="20" required></label>
+            <label>Автостарт перерывов <input name="autoRest" type="checkbox"></label>
+            <label>Автостарт работы <input name="autoWork" type="checkbox"></label>
+          </fieldset>
+          <fieldset id="countdown">
+            <label>Минуты <input name="minutes" type="number" min="0" max="1440" required></label>
+            <label>Секунды <input name="seconds" type="number" min="0" max="59" required></label>
+          </fieldset>
+          <button>Применить и сбросить отсчёт</button>
+        </form>
+      </details>
+      <section>
+        <h2>Задачи <small id="count"></small></h2>
+        <ul id="todo"></ul>
+        <form id="add-task">
+          <input id="task" placeholder="Новая задача" aria-label="Новая задача" maxlength="300" required>
+          <button aria-label="Добавить задачу">+</button>
+        </form>
+      </section>
+      <section>
+        <h2><label for="notes">Заметки</label></h2>
+        <textarea id="notes" placeholder="Мысли по ходу работы…" rows="3"></textarea>
+        <small id="saved">Сохраняется в этом браузере</small>
+      </section>
+    </aside>
+
+    <div class="library">
     <section class="settings">
       <div class="row">
         <label>Нейромодуляция</label>
@@ -55,7 +120,7 @@
         </div>
       </div>
       <div class="row">
-        <label>Таймер</label>
+        <label>Остановить музыку</label>
         <div class="seg" id="timer">
           <button data-v="0">∞</button>
           <button data-v="25">25 мин</button>
@@ -161,6 +226,7 @@
     <ul class="list" id="tracks"></ul>
 
     <footer>Музыка генерируется в браузере. Свою композицию можно скинуть выше — из повтора соберётся петля. Пробел — пауза, ← → — переключение, S — перемешивание.</footer>
+    </div>
   </main>
 
   <script src="engine.js"></script>
@@ -172,5 +238,6 @@
   <script src="constructor.js"></script>
   <script src="study.js"></script>
   <script src="app.js"></script>
+  <script src="session.js"></script>
 </body>
 </html>
