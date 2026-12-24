@@ -279,7 +279,7 @@
   $('#vol').oninput = e => engine.setVolume(Math.pow(e.target.value / 100, 2));
 
   document.addEventListener('keydown', e => {
-    if (e.target.closest('input, textarea, .desk')) return;
+    if (e.target.closest('input, textarea, .desk, #scene')) return;
     if (e.code === 'Space') { e.preventDefault(); toggle(); }
     else if (e.code === 'ArrowRight') shift(1);
     else if (e.code === 'ArrowLeft') shift(-1);
@@ -310,13 +310,32 @@
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   let data, lastFrame = 0, phase = 0, level = 0, still;
 
+  const scene = $('#scene');
+  let waves = localStorage.getItem('potok.scene') === 'waves';
+  function updateScene() {
+    scene.title = waves ? 'Показать горы' : 'Показать волны';
+    scene.setAttribute('aria-label', scene.title);
+    scene.classList.toggle('waves', waves);
+  }
+  updateScene();
+  scene.onclick = () => {
+    waves = !waves;
+    updateScene();
+    draw();
+    localStorage.setItem('potok.scene', waves ? 'waves' : 'mountains');
+  };
+  const volume = $('#vol');
+  const paintVolume = () => volume.style.setProperty('--volume', volume.value + '%');
+  volume.addEventListener('input', paintVolume);
+  paintVolume();
+
   function draw() {
     const now = performance.now();
     const live = playing && !reducedMotion.matches;
     if (live && now - lastFrame < 32 && lastFrame) return;
     const w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
     const { colors } = presentation();
-    const key = [w, h, dpr, ...colors].join();
+    const key = [waves, w, h, dpr, ...colors].join();
     if (!live && still === key) return;
     still = live ? null : key;
     if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)) {
@@ -333,6 +352,12 @@
     if (live) phase += Math.min(50, now - lastFrame) * .00065;
     lastFrame = now;
 
+    if (!waves) {
+      g.save();
+      drawLandscape(g, w, h, colors, phase, level);
+      g.restore();
+      return;
+    }
     const grad = g.createLinearGradient(0, 0, w, 0);
     grad.addColorStop(0, colors[0]);
     grad.addColorStop(.68, colors[1]);

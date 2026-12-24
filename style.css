@@ -1,24 +1,26 @@
 @property --c1 { syntax: '<color>'; inherits: true; initial-value: #5b7cfa; }
 @property --c2 { syntax: '<color>'; inherits: true; initial-value: #9b5cf6; }
-@property --ink { syntax: '<color>'; inherits: true; initial-value: #141415; }
+@property --ink { syntax: '<color>'; inherits: true; initial-value: #101413; }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 :root {
-  --bg: #141415;
-  --card: #19191b;
-  --raised: #232325;
+  --jade: color-mix(in srgb, #bde6cd 86%, var(--c1));
+  --serif: Georgia, 'Noto Serif', 'Times New Roman', serif;
+  --bg: #101413;
+  --card: #171d1c;
+  --raised: #252f2c;
   --line: rgba(237, 237, 237, 0.08);
-  --text: #ededed;
-  --secondary: #a1a1a6;
-  --muted: #85858b;
+  --text: #f3f1e8;
+  --secondary: #b1bdb7;
+  --muted: #93a19b;
   --ease: cubic-bezier(0.22, 1, 0.36, 1);
   transition: --c1 400ms var(--ease), --c2 400ms var(--ease), --ink 400ms var(--ease);
 }
 
 body {
   min-height: 100vh;
-  background: var(--bg);
+  background: radial-gradient(ellipse at 30% 0%, #1a2723, transparent 68%) no-repeat 0 0 / 100% 780px var(--bg);
   color: var(--text);
   font: 15px/1.45 system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
   -webkit-font-smoothing: antialiased;
@@ -27,8 +29,7 @@ body {
 .app { max-width: 720px; margin: 0 auto; padding: 32px 24px 40px; display: grid; gap: 20px; }
 
 .top { display: flex; align-items: center; justify-content: space-between; min-height: 32px; }
-.logo { display: flex; align-items: center; gap: 8px; font-weight: 500; font-size: 16px; }
-.dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c1); }
+.logo { display: flex; align-items: center; gap: 10px; font: 500 26px/1 var(--serif); letter-spacing: -.045em; }
 .session { color: var(--muted); font-variant-numeric: tabular-nums; font-size: 13px; }
 
 .player {
@@ -57,20 +58,22 @@ h1 { font-size: 32px; font-weight: 500; letter-spacing: 0; line-height: 1.15; }
   display: grid; place-items: center; cursor: pointer;
   transition: background-color 160ms var(--ease), transform 160ms var(--ease), color 160ms var(--ease);
 }
-.ctl:hover { background: #2c2c2e; }
+.ctl:not(.play) { border: none; background: none; }
+.ctl:not(.play):hover { background: var(--raised); color: var(--jade); }
+#scene svg { fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+#scene:not(.waves) .peak-icon, #scene.waves .wave-icon { display: none; }
 .ctl:active { transform: scale(0.98); }
 .ctl:focus-visible { outline: 2px solid var(--c1); outline-offset: 2px; }
 .ctl svg { width: 20px; height: 20px; fill: currentColor; }
 .ctl.play {
   width: 64px; height: 64px; border: none;
-  background: var(--c1); color: var(--ink);
+  background: var(--jade); color: #102219;
 }
-.ctl.play:hover { background: color-mix(in oklab, var(--c1) 88%, white); }
+.ctl.play:hover { background: #e3fae9; transform: scale(1.04); }
 .ctl.play svg { width: 28px; height: 28px; }
 .ctl.small { width: 40px; height: 40px; border-color: transparent; background: none; color: var(--muted); }
 .ctl.small svg { width: 20px; height: 20px; }
-.ctl.small.on { color: var(--c1); background: var(--raised); }
-.ctl.spacer { visibility: hidden; }
+.ctl.small.on { color: var(--jade); background: transparent; }
 .i-pause { display: none; }
 .playing .i-play { display: none; }
 .playing .i-pause { display: block; }
@@ -164,27 +167,30 @@ input[type=range]:focus-visible { outline: 2px solid var(--c1); outline-offset: 
 }
 
 /* Listening workspace */
-:root { --bg: #101113; --card: #191a1e; --raised: #282a30; --secondary: #b1b3bd; --muted: #9699a5; }
-.logo { font-size: 20px; font-weight: 600; letter-spacing: -.04em; gap: 10px; }
 .logo svg, .volume svg, .tools svg {
   width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round;
 }
-.logo svg { width: 26px; height: 26px; stroke: var(--c1); stroke-width: 3; }
+.logo svg { width: 34px; height: 30px; stroke: var(--jade); stroke-width: 1.8; }
 .player {
   grid-template-columns: minmax(0, 1fr);
-  background: radial-gradient(ellipse at 50% -30%, color-mix(in srgb, var(--c1) 24%, transparent), transparent 73%), var(--card);
+  border-radius: 22px;
   text-align: center;
   gap: 18px;
 }
-.spectrum { position: relative; height: 158px; margin: -10px -24px 0; }
+.spectrum { position: relative; height: clamp(180px, 16vw, 225px); margin: -24px -24px -24px; }
 #viz { display: block; width: 100%; height: 100%; }
-.now { justify-items: center; gap: 6px; overflow-wrap: anywhere; min-width: 0; }
-h1 { letter-spacing: -.035em; font-weight: 550; }
+.now { position: relative; justify-items: center; gap: 6px; overflow-wrap: anywhere; min-width: 0; }
+h1 { font: 400 clamp(28px, 3vw, 39px)/1.15 var(--serif); letter-spacing: -.04em; text-wrap: balance; }
 .meta { justify-content: center; }
 .meta span { white-space: normal; }
 .volume { display: flex; gap: 12px; justify-content: center; align-items: center; color: var(--secondary); }
 .volume label { display: flex; }
-#vol { height: 20px; flex: 0 1 215px; min-width: 0; }
+#vol {
+  appearance: none; height: 22px; flex: 0 1 185px; min-width: 0; cursor: pointer;
+  background: linear-gradient(to right, var(--jade) var(--volume), #46514d var(--volume)) center / 100% 3px no-repeat;
+}
+#vol::-webkit-slider-thumb { appearance: none; width: 11px; height: 11px; border-radius: 50%; background: var(--jade); }
+#vol::-moz-range-thumb { width: 11px; height: 11px; border: none; border-radius: 50%; background: var(--jade); }
 .tools { display: grid; grid-template-columns: 1fr auto; margin-top: -6px; }
 .tools details { display: contents; }
 .tools summary {
@@ -196,24 +202,33 @@ h1 { letter-spacing: -.035em; font-weight: 550; }
 .tools details[open] summary::after { transform: translateY(2px) rotate(225deg); }
 .tools section { grid-column: 1 / -1; margin-top: 10px; }
 #song-results:empty { display: none; }
-.library h2 { font-size: 20px; letter-spacing: -.025em; font-weight: 550; }
+.library h2 { font: 400 25px/1.2 var(--serif); letter-spacing: -.035em; }
 .library .filter { background: none; padding: 0; gap: 4px; margin: -8px 0; }
 .filter button { padding: 7px 10px; border-radius: 18px; color: var(--secondary); }
-.filter button.on { background: var(--text); color: var(--bg); }
+.filter button.on { background: #30413b; color: var(--jade); }
 .sw {
-  background: repeating-radial-gradient(ellipse at 20% 120%, transparent 0 3px, #ffffff42 3.5px 4px),
-    linear-gradient(145deg, var(--a), var(--b) 60%, #191a1e);
-  border-radius: 9px;
+  position: relative; border-radius: 9px; overflow: hidden;
+  background: radial-gradient(circle at var(--sun, 68%) 32%, #fff5dd 0 9%, transparent 10%),
+    linear-gradient(170deg, color-mix(in srgb, var(--a), #172724 48%), color-mix(in srgb, var(--b), #ffe4af 66%) 66%);
 }
-.list li:nth-child(3n) .sw { transform: rotate(90deg); }
-.list li:nth-child(3n + 2) .sw { transform: rotate(180deg); }
-.list button.active { background: color-mix(in srgb, var(--c1) 11%, var(--card)); }
+.sw::before, .sw::after {
+  content: ""; position: absolute; inset: 0;
+  background: color-mix(in srgb, var(--a) 43%, #25322e);
+  clip-path: polygon(0 52%, 24% 29%, 42% 48%, 50% 43%, 77% 67%, 100% 46%, 100% 100%, 0 100%);
+}
+.sw::after { background: #101b1bdd; transform: translateY(20%) scaleX(-1); }
+.list li:nth-child(even) .sw { transform: scaleX(-1); }
+.list li:nth-child(3n) .sw { --sun: 48%; }
+.list li:nth-child(3n) .sw::before { clip-path: ellipse(68% 52% at 70% 100%); }
+.list li:nth-child(4n) .sw::after { transform: translateY(14%); }
+.list button.active { background: #b6ebcf10; border-color: #b6ebcf18; }
+.list button.active .name { color: var(--jade); }
 .list button { overflow-wrap: anywhere; }
 .tools .seg { flex-wrap: wrap; }
 @media (max-width: 540px) {
   .app { padding: 16px 12px 28px; gap: 14px; }
   .player { padding: 16px; gap: 12px; }
-  .spectrum { height: 84px; margin: -6px -16px 0; }
+  .spectrum { height: 145px; margin: -16px -16px -14px; }
   .controls { gap: clamp(4px, 3vw, 16px); }
   .ctl { width: 40px; height: 40px; }
   .ctl.play { width: 54px; height: 54px; }
@@ -230,4 +245,11 @@ h1 { letter-spacing: -.035em; font-weight: 550; }
   .top { flex-wrap: wrap; }
   .session:not(:empty) { width: 100%; }
   #collection, #workspace { scroll-margin-top: 12px; }
+}
+@media (max-width: 979px) {
+  .top #toggle-desk span { width: 1px; height: 1px; overflow: hidden; }
+}
+@media (max-width: 360px) {
+  .logo { font-size: 20px; gap: 6px; }
+  .logo svg { width: 26px; }
 }

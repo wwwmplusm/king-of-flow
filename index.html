@@ -10,7 +10,9 @@
 <body>
   <main class="app">
     <header class="top">
-      <div class="logo"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M3 12v5m5-9v12m6-17v22m6-18v13m5-9v5"/></svg>Поток</div>
+      <div class="logo"><svg viewBox="0 0 36 30" aria-hidden="true">
+        <path d="M9 13a9 9 0 0 1 18 0M2 17q8-5 16-1t16-1M5 22q6-4 13-1t13-1M10 26q4-2 8 0t8 0"/>
+      </svg>Поток</div>
       <div class="session" id="session"></div>
       <nav class="quick" aria-label="Перейти к разделу"><a href="#workspace">Сессия</a><a href="#collection">Коллекция</a></nav>
       <button id="toggle-desk" aria-controls="workspace" aria-expanded="true">
@@ -46,7 +48,12 @@
         <button class="ctl" id="next" aria-label="Следующий">
           <svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l11-7z"/></svg>
         </button>
-        <span class="ctl small spacer"></span>
+        <button class="ctl small" id="scene" aria-label="Показать волны" title="Показать волны">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path class="wave-icon" d="M2 7q5-4 10 0t10 0M2 12q5-4 10 0t10 0M2 17q5-4 10 0t10 0"/>
+            <g class="peak-icon"><circle cx="16" cy="6" r="2"/><path d="m2 19 7-13 8 13H2m12-5 3-4 5 9h-5"/></g>
+          </svg>
+        </button>
       </div>
       <div class="volume">
         <label for="vol" aria-label="Громкость"><svg viewBox="0 0 24 24"><path d="M3 9h4l5-4v14l-5-4H3zM16 9q3 3 0 6m3-9q5 6 0 12"/></svg></label>
@@ -265,6 +272,7 @@
   <script src="arrangements.js"></script>
   <script src="constructor.js"></script>
   <script src="study.js"></script>
+  <script src="landscape.js"></script>
   <script src="app.js"></script>
   <script src="session.js"></script>
 </body>
