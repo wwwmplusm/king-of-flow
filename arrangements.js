@@ -8,26 +8,26 @@
 
   // Each score pairs a chord progression with a melodic contour in chord tones.
   const scores = [
-    ['copper', 'Медный свет', 48, 'major', [0, 4, 5, 3], [0, 1, 2, 1, 3, 2], 0],
-    ['harbor', 'Тихая гавань', 45, 'minor', [0, 2, 5, 6], [2, 3, 1, 0, 1, 2], -4],
-    ['glass', 'Матовое стекло', 50, 'lydian', [0, 1, 4, 1], [0, 2, 3, 2, 1], 2],
-    ['meadow', 'Луговая тропа', 43, 'major', [0, 3, 1, 4], [1, 0, 2, 3, 2], 4],
-    ['warehouse', 'Пустое депо', 47, 'dorian', [0, 3, 6, 3], [3, 1, 2, 0, 1, 0], -2],
-    ['snow', 'Следы на снегу', 44, 'minor', [0, 6, 5, 2, 3, 6], [2, 0, 1, 2, 0], -6],
-    ['eaves', 'Капли с крыши', 46, 'dorian', [0, 1, 3, 4], [1, 2, 1, 0, 2, 3], 6],
-    ['canal', 'Вдоль канала', 49, 'major', [0, 2, 3, 1, 4, 3], [0, 3, 2, 1, 0], 2],
-    ['greenhouse', 'Зимняя оранжерея', 45, 'lydian', [0, 2, 1, 4], [2, 1, 3, 1, 0, 2], 4],
-    ['ink', 'Синие чернила', 48, 'minor', [0, 3, 2, 5], [3, 2, 0, 1, 3], 0],
-    ['paper', 'Бумажный фонарь', 50, 'major', [0, 5, 1, 4, 2, 3], [0, 1, 3, 2, 1, 0], -2],
-    ['pebbles', 'Мокрая галька', 43, 'dorian', [0, 4, 2, 3], [1, 3, 0, 2, 1], 6],
-    ['wind', 'Ветер с поля', 47, 'lydian', [0, 4, 2, 1, 5, 4], [2, 3, 2, 0, 1], -4],
-    ['valley', 'Тень в долине', 46, 'minor', [0, 5, 3, 4], [0, 2, 1, 3, 0, 1], -6],
-    ['bridge', 'Пешеходный мост', 45, 'dorian', [0, 6, 1, 3, 2, 4], [3, 2, 1, 2, 0], 2],
-    ['birches', 'Белые берёзы', 44, 'major', [0, 1, 5, 3], [1, 3, 2, 0, 2, 1], 4],
-    ['blinds', 'Открытые ставни', 48, 'lydian', [0, 1, 2, 4, 3, 1], [2, 0, 3, 1, 2], 0],
-    ['stairs', 'Каменная лестница', 50, 'minor', [0, 3, 6, 2], [0, 1, 0, 2, 1, 3], -2],
-    ['tram', 'Последний трамвай', 49, 'dorian', [0, 2, 3, 6], [3, 1, 0, 2, 0], 6],
-    ['bay', 'Залив на рассвете', 43, 'lydian', [0, 5, 4, 2], [1, 0, 2, 1, 3, 2], -4],
+    ['copper', 'Медь', 48, 'major', [0, 4, 5, 3], [0, 1, 2, 1, 3, 2], 0],
+    ['harbor', 'Гавань', 45, 'minor', [0, 2, 5, 6], [2, 3, 1, 0, 1, 2], -4],
+    ['glass', 'Витраж', 50, 'lydian', [0, 1, 4, 1], [0, 2, 3, 2, 1], 2],
+    ['meadow', 'Тропа', 43, 'major', [0, 3, 1, 4], [1, 0, 2, 3, 2], 4],
+    ['warehouse', 'Депо', 47, 'dorian', [0, 3, 6, 3], [3, 1, 2, 0, 1, 0], -2],
+    ['snow', 'Снег', 44, 'minor', [0, 6, 5, 2, 3, 6], [2, 0, 1, 2, 0], -6],
+    ['eaves', 'Капли', 46, 'dorian', [0, 1, 3, 4], [1, 2, 1, 0, 2, 3], 6],
+    ['canal', 'Канал', 49, 'major', [0, 2, 3, 1, 4, 3], [0, 3, 2, 1, 0], 2],
+    ['greenhouse', 'Оранжерея', 45, 'lydian', [0, 2, 1, 4], [2, 1, 3, 1, 0, 2], 4],
+    ['ink', 'Чернила', 48, 'minor', [0, 3, 2, 5], [3, 2, 0, 1, 3], 0],
+    ['paper', 'Фонарь', 50, 'major', [0, 5, 1, 4, 2, 3], [0, 1, 3, 2, 1, 0], -2],
+    ['pebbles', 'Галька', 43, 'dorian', [0, 4, 2, 3], [1, 3, 0, 2, 1], 6],
+    ['wind', 'Ветер', 47, 'lydian', [0, 4, 2, 1, 5, 4], [2, 3, 2, 0, 1], -4],
+    ['valley', 'Долина', 46, 'minor', [0, 5, 3, 4], [0, 2, 1, 3, 0, 1], -6],
+    ['bridge', 'Мост', 45, 'dorian', [0, 6, 1, 3, 2, 4], [3, 2, 1, 2, 0], 2],
+    ['birches', 'Берёзы', 44, 'major', [0, 1, 5, 3], [1, 3, 2, 0, 2, 1], 4],
+    ['blinds', 'Ставни', 48, 'lydian', [0, 1, 2, 4, 3, 1], [2, 0, 3, 1, 2], 0],
+    ['stairs', 'Лестница', 50, 'minor', [0, 3, 6, 2], [0, 1, 0, 2, 1, 3], -2],
+    ['tram', 'Трамвай', 49, 'dorian', [0, 2, 3, 6], [3, 1, 0, 2, 0], 6],
+    ['bay', 'Залив', 43, 'lydian', [0, 5, 4, 2], [1, 0, 2, 1, 3, 2], -4],
   ];
 
   const styles = [
@@ -35,7 +35,7 @@
       phrase: 32, voicing: [0, 2, 4, 8], rhythm: [0, 7, 16, 26], wet: .42, colors: ['#baa88c', '#91ad9c'] },
     { id: 'nylon', name: 'Нейлоновая гитара', voice: 'guitar', category: 'Фокус', bpm: 76, mod: 14,
       phrase: 32, voicing: [0, 2, 4, 7], rhythm: [0, 4, 10, 14, 18, 24, 28], wet: .28, colors: ['#b69373', '#cbb57d'] },
-    { id: 'mallets', name: 'Маримба и шейкер', voice: 'marimba', category: 'Фокус', bpm: 86, mod: 16,
+    { id: 'mallets', name: 'Маримба', voice: 'marimba', category: 'Фокус', bpm: 86, mod: 16,
       phrase: 32, voicing: [0, 4, 7, 9], rhythm: [0, 3, 8, 11, 16, 22, 27], hat: [6, 14, 22, 30], wet: .24, colors: ['#b48c68', '#86a68c'] },
     { id: 'tape', name: 'Лоу-фай', voice: 'ep', category: 'Фокус', bpm: 74, mod: 14,
       phrase: 32, voicing: [2, 4, 6, 8], rhythm: [2, 8, 15, 19, 26], bass: [0, 12, 20],
@@ -45,12 +45,12 @@
       kick: [0, 8, 16, 24], hat: [3, 6, 10, 13, 19, 22, 26, 29], wet: .2, colors: ['#b5a06f', '#87ad99'] },
     { id: 'ballad', name: 'Джазовая баллада', voice: 'piano', category: 'Расслабление', bpm: 58, mod: 8, tags: ['Джаз'],
       phrase: 32, voicing: [2, 4, 6, 8], rhythm: [0, 9, 14, 20, 29], bass: [0, 16, 25], wet: .46, colors: ['#9b8eab', '#b19394'] },
-    { id: 'arpeggio', name: 'Электронное арпеджио', voice: 'pluck', category: 'Фокус', bpm: 94, mod: 16,
+    { id: 'arpeggio', name: 'Арпеджио', voice: 'pluck', category: 'Фокус', bpm: 94, mod: 16,
       phrase: 32, voicing: [0, 4, 8, 11], rhythm: [0, 3, 6, 8, 11, 14, 16, 19, 22, 24, 27, 30],
       bass: [0, 16], kick: [0, 8, 16, 24], wet: .45, colors: ['#8f98c1', '#86b0bc'] },
     { id: 'bells', name: 'Редкие колокола', voice: 'bell', category: 'Расслабление', bpm: 60, mod: 7,
       phrase: 64, voicing: [4, 7, 8, 11], rhythm: [8, 29, 46], wet: .65, colors: ['#90a7b2', '#c0abc6'] },
-    { id: 'electric', name: 'Электропиано без ударных', voice: 'ep', category: 'Фокус', bpm: 66, mod: 10,
+    { id: 'electric', name: 'Электропиано', voice: 'ep', category: 'Фокус', bpm: 66, mod: 10,
       phrase: 64, voicing: [0, 2, 6, 8], rhythm: [0, 9, 21, 32, 40, 58], wet: .46, colors: ['#a3927d', '#8da8a1'] },
     { id: 'swell', name: 'Дышащие пэды', voice: 'sine', category: 'Расслабление', bpm: 54, mod: 6,
       phrase: 64, voicing: [0, 2, 6, 8], rhythm: [10, 34, 52], sustain: .028, wet: .66, colors: ['#8698b2', '#a1a4c7'] },
@@ -72,16 +72,16 @@
     const { voice, phrase, rhythm, bass = [], kick = [], snare = [], hat = [], sustain = .01 } = style;
     const scale = scales[mode];
     const pitch = degree => tonic + scale[degree % scale.length] + 12 * Math.floor(degree / scale.length);
+    const percussive = kick.length || snare.length || hat.length;
     const chords = progression.map(degree => ({
       root: pitch(degree) - 12,
       fifth: pitch(degree + 4) - 12,
       notes: style.voicing.map(interval => pitch(degree + interval)),
     }));
-    const percussive = kick.length || snare.length || hat.length;
     return {
       id: `arr-${id}-${style.id}`,
-      name: `${name} · ${style.name}`,
-      subtitle: `${style.bpm + tempoOffset} BPM · ${percussive ? 'мягкий ритм' : 'без ударных'}`,
+      name,
+      subtitle: `${style.name}, ${style.bpm + tempoOffset} BPM`,
       category: style.category,
       tags: ['Новые', 'Фон', ...(style.tags || [])],
       bpm: style.bpm + tempoOffset,

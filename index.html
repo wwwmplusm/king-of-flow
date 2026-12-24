@@ -50,8 +50,7 @@
         </button>
         <button class="ctl small" id="scene" aria-label="Показать волны" title="Показать волны">
           <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path class="wave-icon" d="M2 7q5-4 10 0t10 0M2 12q5-4 10 0t10 0M2 17q5-4 10 0t10 0"/>
-            <g class="peak-icon"><circle cx="16" cy="6" r="2"/><path d="m2 19 7-13 8 13H2m12-5 3-4 5 9h-5"/></g>
+            <path/>
           </svg>
         </button>
       </div>
@@ -62,10 +61,6 @@
     </section>
 
     <aside id="workspace" class="desk" aria-label="Рабочая сессия">
-      <div class="desk-bar">
-        <button id="history-open">История</button>
-        <button id="finish">Завершить</button>
-      </div>
       <dialog id="archive" aria-labelledby="archive-title">
         <form method="dialog" class="desk-bar">
           <h2 id="archive-title">История сессий</h2>
@@ -101,24 +96,28 @@
       </div>
       <div id="notice" role="status"></div>
       <ol id="laps"></ol>
-      <details id="preferences">
-        <summary><span>Интервалы</span><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
-        <form id="durations">
-          <fieldset id="cycle">
-            <label>Фокус, мин <input name="focus" type="number" min="1" max="240" required></label>
-            <label>Перерыв, мин <input name="short" type="number" min="1" max="120" required></label>
-            <label>Долгий отдых, мин <input name="long" type="number" min="1" max="240" required></label>
-            <label>До отдыха, раундов <input name="every" type="number" min="1" max="20" required></label>
-            <label>Автостарт перерывов <input name="autoRest" type="checkbox"></label>
-            <label>Автостарт работы <input name="autoWork" type="checkbox"></label>
-          </fieldset>
-          <fieldset id="countdown">
-            <label>Минуты <input name="minutes" type="number" min="0" max="1440" required></label>
-            <label>Секунды <input name="seconds" type="number" min="0" max="59" required></label>
-          </fieldset>
-          <button>Применить и сбросить отсчёт</button>
-        </form>
-      </details>
+      <div class="session-tools">
+        <button id="history-open">История</button>
+        <details id="preferences">
+          <summary><span>Интервалы</span><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></summary>
+          <form id="durations">
+            <fieldset id="cycle">
+              <label>Фокус, мин <input name="focus" type="number" min="1" max="240" required></label>
+              <label>Перерыв, мин <input name="short" type="number" min="1" max="120" required></label>
+              <label>Долгий отдых, мин <input name="long" type="number" min="1" max="240" required></label>
+              <label>До отдыха, раундов <input name="every" type="number" min="1" max="20" required></label>
+              <label>Автостарт перерывов <input name="autoRest" type="checkbox"></label>
+              <label>Автостарт работы <input name="autoWork" type="checkbox"></label>
+            </fieldset>
+            <fieldset id="countdown">
+              <label>Минуты <input name="minutes" type="number" min="0" max="1440" required></label>
+              <label>Секунды <input name="seconds" type="number" min="0" max="59" required></label>
+            </fieldset>
+            <button>Применить и сбросить отсчёт</button>
+          </form>
+        </details>
+        <button id="finish">Завершить</button>
+      </div>
       <section>
         <h2><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-5M3 14l2 2 4-5M13 6h8M13 14h8M3 21h18"/></svg>Задачи <small id="count"></small></h2>
         <template id="remove-icon"><svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16m-11 0V5a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M6 7l1 12a2 2 0 0 0 2 2h6a2 2 0 0 0 2-2l1-12M10 11v6m4-6v6"/></svg></template>
@@ -274,6 +273,7 @@
   <script src="constructor.js"></script>
   <script src="study.js"></script>
   <script src="landscape.js"></script>
+  <script src="visuals.js"></script>
   <script src="app.js"></script>
   <script src="session.js"></script>
 </body>

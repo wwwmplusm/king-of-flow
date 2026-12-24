@@ -52,7 +52,7 @@
     row.className = 'journal-note';
     const time = element('time', lineTime(note.at));
     time.dateTime = new Date(note.at).toISOString();
-    time.title = stamp(note.at) + (note.offset == null ? '' : ' · +' + format(Math.floor(note.offset / 1000)));
+    time.title = stamp(note.at) + (note.offset == null ? '' : ', +' + format(Math.floor(note.offset / 1000)));
     row.append(time, element('span', note.text));
     return row;
   }
@@ -102,13 +102,13 @@
     for (const k of keys) {
       const r = JSON.parse(localStorage.getItem(k));
       const item = document.createElement('details');
-      const summary = element('summary', names[r.phase] + ' · ' + format(Math.floor(r.ms / 1000)) + ' · ' + stamp(r.start));
+      const summary = element('summary', names[r.phase] + ', ' + format(Math.floor(r.ms / 1000)) + ', ' + stamp(r.start));
       item.append(summary);
       item.ontoggle = () => {
         if (!item.open || item.children.length > 1) return;
-        item.append(element('small', (r.completed ? 'По таймеру' : 'Вручную') + ' · ' + stamp(r.end)));
+        item.append(element('small', (r.completed ? 'По таймеру' : 'Вручную') + ', ' + stamp(r.end)));
         for (const task of r.tasks) item.append(element('p', (task.done ? '✓ ' : '○ ') + task.text));
-        if (r.laps.length) item.append(element('p', 'Отсечки · ' + r.laps.map(ms => format(Math.floor(ms / 1000))).join(' · ')));
+        if (r.laps.length) item.append(element('p', 'Отсечки: ' + r.laps.map(ms => format(Math.floor(ms / 1000))).join(', ')));
         item.append(...r.notes.flatMap(lines).map(noteRow));
       };
       list.append(item);
@@ -139,9 +139,19 @@
     clock.elapsed = 0;
   }
 
-  // Carry overshoot into the next phase if a background tab wakes late.
+  const modes = document.querySelectorAll('[data-mode]');
   let playerTitle = document.title;
-  let lastTitle;
+  document.addEventListener('player-title', e => {
+    playerTitle = e.detail;
+    tick();
+  });
+
+  function displayTime(clock, ms) {
+    return format(clock === state.watch ? Math.floor(ms / 1000) :
+      Math.max(0, Math.ceil((duration(clock) - ms) / 1000)));
+  }
+
+  // Carry overshoot into the next phase if a background tab wakes late.
   function tick() {
     const now = Date.now();
     const { focus, timer } = state;
@@ -160,25 +170,35 @@
         advance(focus, auto ? end : null);
         if (auto) focus.started = end;
       } while (focus.start !== null && elapsed(focus, now) >= duration(focus));
-      $('notice').textContent = 'Pomodoro · ' + names[focus.phase];
+      $('notice').textContent = 'Pomodoro — ' + names[focus.phase];
       save();
     }
     const c = current();
     const watch = c === state.watch;
     const ms = elapsed(c, now);
     const done = !watch && ms >= duration(c);
-    const value = format(watch ? Math.floor(ms / 1000) : Math.max(0, Math.ceil((duration(c) - ms) / 1000)));
+    const value = displayTime(c, ms);
     $('remaining').classList.toggle('hours', value.length > 5);
     if ($('remaining').textContent !== value) $('remaining').textContent = value;
     $('arc').style.strokeDasharray = (watch ? ms % 60000 / 600 : Math.max(0, 100 - 100 * ms / duration(c))) + ' 100';
     if ($('phase').textContent !== names[c.phase]) $('phase').textContent = names[c.phase];
     const detail = c === focus ? 'Раунд ' + c.round + ' из ' + p.every :
-      watch ? 'Отсечек · ' + state.laps.length : 'Из ' + format(duration(c) / 1000);
+      watch ? 'Отсечек: ' + state.laps.length : 'Из ' + format(duration(c) / 1000);
     if ($('round').textContent !== detail) $('round').textContent = detail;
-    if (lastTitle !== document.title) playerTitle = document.title;
-    const prefix = c.start !== null ? value + ' · ' + names[c.phase] : $('notice').textContent;
-    lastTitle = prefix ? prefix + ' — ' + playerTitle : playerTitle;
-    if (document.title !== lastTitle) document.title = lastTitle;
+    let prefix = c.start !== null ? value + ' ' + names[c.phase] : '';
+    for (const button of modes) {
+      const clock = state[button.dataset.mode];
+      if (clock !== c && clock.start !== null) {
+        const time = displayTime(clock, elapsed(clock, now));
+        if (button.dataset.time !== time) button.dataset.time = time;
+        if (!prefix) prefix = time + ' ' + names[clock.phase];
+      } else if (button.hasAttribute('data-time')) {
+        button.removeAttribute('data-time');
+      }
+    }
+    prefix ||= $('notice').textContent;
+    const title = prefix ? prefix + ' — ' + playerTitle : playerTitle;
+    if (document.title !== title) document.title = title;
     for (const b of $('phases').children) {
       const on = b.dataset.phase === c.phase;
       if (b.getAttribute('aria-pressed') === String(on)) continue;
@@ -194,7 +214,7 @@
   function renderMode() {
     renderNotes();
     const mode = state.mode;
-    document.querySelectorAll('[data-mode]').forEach(b => {
+    modes.forEach(b => {
       b.classList.toggle('on', b.dataset.mode === mode);
       b.setAttribute('aria-pressed', b.dataset.mode === mode);
     });
@@ -213,7 +233,7 @@
     }
     tick();
   }
-  document.querySelectorAll('[data-mode]').forEach(b => b.onclick = () => {
+  modes.forEach(b => b.onclick = () => {
     if (state.mode === b.dataset.mode) return;
     edited = false;
     state.mode = b.dataset.mode;

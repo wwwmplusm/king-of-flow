@@ -1,12 +1,12 @@
 // Curated arrangements: different harmony, instrumentation, rhythm and density.
 (() => {
   const scenes = [
-    ['felt-morning','Утренний войлок','piano',58,48,[0,5,9,7],0,0],
+    ['felt-morning','Утро','piano',58,48,[0,5,9,7],0,0],
     ['felt-night','Ночные страницы','piano',66,45,[0,3,7,5],1,0],
     ['felt-rain','После дождя','piano',72,50,[0,7,5,2],0,1],
     ['felt-library','Библиотека','piano',54,43,[0,5,3,7],1,0],
     ['nylon-sun','Солнечная комната','guitar',76,48,[0,5,7,0],0,1],
-    ['nylon-coast','Береговая тропа','guitar',68,50,[0,3,5,7],1,0],
+    ['nylon-coast','Берег','guitar',68,50,[0,3,5,7],1,0],
     ['nylon-letter','Письмо','guitar',82,45,[0,5,2,7],0,1],
     ['nylon-dusk','Сумеречный сад','guitar',62,47,[0,7,3,5],1,0],
     ['wood-moss','Мох','marimba',70,48,[0,5,7,2],0,0],
@@ -18,18 +18,18 @@
     ['keys-window','Окно во двор','ep',68,50,[0,7,3,5],1,1],
     ['keys-sunday','Воскресенье','ep',80,43,[0,5,7,0],0,2],
     ['pad-orbit','Орбита','pad',48,36,[0,5,3,7],1,0],
-    ['pad-fog','Туманная долина','pad',52,38,[0,7,5,2],0,0],
+    ['pad-fog','Туман','pad',52,38,[0,7,5,2],0,0],
     ['pad-polar','Полярный свет','pad',60,40,[0,3,7,5],1,0],
-    ['pad-horizon','Дальний горизонт','pad',44,41,[0,5,7,0],0,0],
+    ['pad-horizon','Горизонт','pad',44,41,[0,5,7,0],0,0],
     ['bell-ice','Тонкий лёд','bell',62,48,[0,3,5,7],1,0],
     ['bell-stars','Звёздная карта','bell',56,50,[0,7,5,2],0,0],
-    ['pluck-lines','Параллельные линии','pluck',92,45,[0,3,7,5],1,2],
+    ['pluck-lines','Линии','pluck',92,45,[0,3,7,5],1,2],
     ['pluck-city','Спящий город','pluck',88,43,[0,5,7,2],0,2],
   ];
   for (const [id,name,voice,bpm,root,degrees,minor,groove] of scenes) {
     const pad = voice === 'pad';
     TRACKS.push({ id, name, category: 'Фокус', tags: ['Фон'], bpm, mod: 12,
-      subtitle: `${({piano:'Мягкое пианино',guitar:'Нейлоновые струны',marimba:'Деревянная перкуссия',ep:'Электропиано',pad:'Медленные пэды',bell:'Редкие колокола',pluck:'Тихое арпеджио'})[voice]} · ${groove ? 'мягкий ритм' : 'без ударных'}`,
+      subtitle: `${({piano:'Мягкое пианино',guitar:'Нейлоновые струны',marimba:'Деревянная перкуссия',ep:'Электропиано',pad:'Медленные пэды',bell:'Редкие колокола',pluck:'Тихое арпеджио'})[voice]}, ${groove ? 'мягкий ритм' : 'без ударных'}`,
       level: 1.1, colors: minor ? ['#8290aa','#b4a4c4'] : ['#baa88c','#91ad9c'],
       setup(r) {
         r.s.keys = r.bus(.55, pad ? .65 : .4);

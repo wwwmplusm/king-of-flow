@@ -47,7 +47,7 @@ function rigBlurb(p) {
   if (p.brown) bits.push(`коричневый ${p.brown}`);
   if (p.pink) bits.push(`розовый ${p.pink}`);
   if (p.white) bits.push(`белый ${p.white}`);
-  return bits.join(' · ') || 'Поднимите хотя бы один шум';
+  return bits.join(', ') || 'Поднимите хотя бы один шум';
 }
 
 function rigTune(p) {
@@ -59,7 +59,7 @@ function rigTune(p) {
   if (p.drift) bits.push(`дрейф ${p.drift}%`);
   bits.push(p.width === 0 ? 'моно' : `ширина ${p.width}%`);
   if (p.space) bits.push(`пространство ${p.space}%`);
-  return bits.join(' · ');
+  return bits.join(', ');
 }
 
 function rigPalette(p) {

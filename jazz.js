@@ -73,7 +73,7 @@ class Songbook {
     this.pos = 0;
     this.chorus = 0;
     this.total = Math.max(1, Math.round(randInt(...this.o.bars) / (n / 4)));
-    this.r.label = `${t.name} · ${KEY_NAMES[mod12(pcOf(l, acc) + shift)]} ${minor ? 'минор' : 'мажор'}`;
+    this.r.label = `${t.name}, ${KEY_NAMES[mod12(pcOf(l, acc) + shift)]} ${minor ? 'минор' : 'мажор'}`;
     this.o.onTune(t);
   }
 
@@ -264,7 +264,7 @@ TRACKS.push(
     id: 'jazzclub',
     level: 2.4,
     name: 'Джаз-клуб',
-    subtitle: 'Свинг-трио · контрабас, тарелка, фортепиано или вибрафон',
+    subtitle: 'Свинг-трио, контрабас, тарелка, фортепиано или вибрафон',
     category: 'Фокус',
     tags: ['Джаз'],
     vary: false,
@@ -317,7 +317,7 @@ TRACKS.push(
     id: 'jazzhop',
     level: 1.1,
     name: 'Джаз-хоп',
-    subtitle: 'Пыльный бит · родес с девятыми · вибрафон',
+    subtitle: 'Пыльный бит, родес с девятыми, вибрафон',
     category: 'Фокус',
     tags: ['Джаз'],
     vary: false,
@@ -371,7 +371,7 @@ TRACKS.push(
     id: 'modal',
     level: 1.85,
     name: 'Модальный вечер',
-    subtitle: 'Модальный джаз · кварты, лады, мягкий свинг',
+    subtitle: 'Модальный джаз, кварты, лады, мягкий свинг',
     category: 'Фокус',
     tags: ['Джаз'],
     vary: false,
@@ -422,7 +422,7 @@ TRACKS.push(
     id: 'bossa',
     level: 2.0,
     name: 'Босса-нова',
-    subtitle: 'Нейлоновая гитара · клаве · флейта',
+    subtitle: 'Нейлоновая гитара, клаве, флейта',
     category: 'Расслабление',
     tags: ['Джаз'],
     vary: false,
@@ -466,7 +466,7 @@ TRACKS.push(
     id: 'ballad',
     level: 1.8,
     name: 'Полночная баллада',
-    subtitle: 'Медленный джаз · щётки, рояль, приглушённый духовой',
+    subtitle: 'Медленный джаз, щётки, рояль, приглушённый духовой',
     category: 'Расслабление',
     tags: ['Джаз'],
     vary: false,

@@ -68,7 +68,7 @@
         <button>
           <span class="sw" style="--a:${tr.colors[0]};--b:${tr.colors[1]}"></span>
           <span><div class="name">${esc(tr.name)}</div><div class="sub">${esc(tr.subtitle)}</div></span>
-          <span class="right">${esc(tr.category)}</span>
+          ${tr.category === filter ? '' : `<span class="right">${esc(tr.category)}</span>`}
         </button>`;
       li.querySelector('button').dataset.k = k;
       li.querySelector('button').onclick = () => play(k);
@@ -160,10 +160,11 @@
     $('#title').textContent = tr.name;
     $('#subtitle').textContent = tr.subtitle;
     $('#tune').textContent = tr.tune || (rt && mode !== 'rig' ? rt.label : '');
-    $('#mod').textContent = tr.mod ? `Модуляция ${tr.mod} Гц · ${band(tr.mod)}` : 'Модуляция выкл';
+    $('#mod').textContent = tr.mod ? `Модуляция ${tr.mod} Гц, ${band(tr.mod)}` : 'Модуляция выкл';
     document.querySelectorAll('#tracks button').forEach(b => b.classList.toggle('active', mode === 'track' && +b.dataset.k === idx));
     $('#play').classList.toggle('playing', playing);
-    document.title = playing ? `${tr.name} — Поток` : 'Поток';
+    $('#play').setAttribute('aria-label', playing ? 'Пауза' : 'Играть');
+    document.dispatchEvent(new CustomEvent('player-title', { detail: playing ? `${tr.name} — Поток` : 'Поток' }));
     if ('mediaSession' in navigator) {
       navigator.mediaSession.metadata = new MediaMetadata({ title: tr.name, artist: 'Поток', album: tr.category });
       navigator.mediaSession.playbackState = playing ? 'playing' : 'paused';
@@ -311,18 +312,20 @@
   let data, lastFrame = 0, phase = 0, level = 0, still;
 
   const scene = $('#scene');
-  let waves = localStorage.getItem('potok.scene') === 'waves';
+  const savedScene = localStorage.getItem('potok.scene');
+  let sceneIndex = Math.max(0, visuals.findIndex(v => v.id === savedScene));
   function updateScene() {
-    scene.title = waves ? 'Показать горы' : 'Показать волны';
+    const next = visuals[(sceneIndex + 1) % visuals.length];
+    scene.title = `Визуализация «${visuals[sceneIndex].label}». Далее — «${next.label}»`;
     scene.setAttribute('aria-label', scene.title);
-    scene.classList.toggle('waves', waves);
+    scene.querySelector('path').setAttribute('d', next.icon);
   }
   updateScene();
   scene.onclick = () => {
-    waves = !waves;
+    sceneIndex = (sceneIndex + 1) % visuals.length;
     updateScene();
     draw();
-    localStorage.setItem('potok.scene', waves ? 'waves' : 'mountains');
+    localStorage.setItem('potok.scene', visuals[sceneIndex].id);
   };
   const volume = $('#vol');
   const paintVolume = () => volume.style.setProperty('--volume', volume.value + '%');
@@ -335,7 +338,7 @@
     if (live && now - lastFrame < 32 && lastFrame) return;
     const w = cv.clientWidth, h = cv.clientHeight, dpr = window.devicePixelRatio || 1;
     const { colors } = presentation();
-    const key = [waves, w, h, dpr, ...colors].join();
+    const key = [sceneIndex, w, h, dpr, ...colors].join();
     if (!live && still === key) return;
     still = live ? null : key;
     if (cv.width !== Math.round(w*dpr) || cv.height !== Math.round(h*dpr)) {
@@ -352,37 +355,9 @@
     if (live) phase += Math.min(50, now - lastFrame) * .00065;
     lastFrame = now;
 
-    if (!waves) {
-      g.save();
-      drawLandscape(g, w, h, colors, phase, level);
-      g.restore();
-      return;
-    }
-    const grad = g.createLinearGradient(0, 0, w, 0);
-    grad.addColorStop(0, colors[0]);
-    grad.addColorStop(.68, colors[1]);
-    grad.addColorStop(1, colors[0]);
-    g.strokeStyle = grad;
-    g.globalCompositeOperation = 'lighter';
-    // Bundles of fine contours converge at the crests and fan out in the troughs.
-    for (let band = 0; band < 2; band++) {
-      for (let i = 0; i <= 44; i++) {
-        const t = i / 44, a = phase + band * 2.4;
-        g.beginPath();
-        for (let j = 0; j <= 120; j++) {
-          const x = j / 120;
-          const y = Math.sin(x * 7.6 + a + t * 1.45) * (.18 + level * .1)
-            + Math.sin(x * 13 - a * .7 - t * 1.7) * .105
-            + (t - .5) * .17 + band * .06;
-          g.lineTo(x * w, (.48 + y) * h);
-        }
-        g.globalAlpha = (.12 + .48 * t ** 5) * (band ? .48 : 1);
-        g.lineWidth = .75;
-        g.stroke();
-      }
-    }
-    g.globalAlpha = 1;
-    g.globalCompositeOperation = 'source-over';
+    g.save();
+    visuals[sceneIndex].draw(g, w, h, colors, phase, level);
+    g.restore();
   }
 
   function frame() {
@@ -433,7 +408,7 @@
     const many = meta.repeats % 10 === 1 && meta.repeats % 100 !== 11 ? 'повтора' : 'повторов';
     const what = meta.kind === 'whole' ? 'целиком, без обработки' : meta.kind === 'stack' ? `из ${meta.repeats} ${many}` : meta.kind === 'even' ? 'ровный кусок' : 'один момент';
     const rate = Math.abs(meta.speed - 1) < 0.01 ? 'исходный темп' : `×${String(meta.speed).replace('.', ',')}`;
-    return `${meta.trimmed ? 'первые 6 мин · ' : ''}${sec} с · ${what} · ${rate}`;
+    return `${meta.trimmed ? 'первые 6 мин, ' : ''}${sec} с, ${what}, ${rate}`;
   }
 
   function studyTrack(name, subtitle, buffer) {
@@ -528,7 +503,7 @@
       for (const [i, candidate] of job.candidates.entries()) {
         const row = document.createElement('div'); row.className = 'row';
         const button = document.createElement('button'); button.type = 'button';
-        button.textContent = `▶ Вариант ${i+1} · ${Math.round(candidate.end-candidate.start)} с`;
+        button.textContent = `▶ Вариант ${i+1}, ${Math.round(candidate.end-candidate.start)} с`;
         button.onclick = async () => {
           button.disabled = true;
           try {
@@ -536,7 +511,7 @@
             const audio = await fetch(candidate.url);
             if (!audio.ok) throw new Error('Не удалось загрузить петлю.');
             const buffer = await engine.ctx.decodeAudioData(await audio.arrayBuffer());
-            mountStudy(studyTrack(studyName(file), `Вариант ${i+1} · без вокала · ${Math.round(buffer.duration)} с`, buffer));
+            mountStudy(studyTrack(studyName(file), `Вариант ${i+1}, без вокала, ${Math.round(buffer.duration)} с`, buffer));
           } catch (error) { status.textContent = error.message; }
           finally { button.disabled = false; }
         };
@@ -544,7 +519,7 @@
         download.download = `potok-${i+1}.wav`; download.textContent = 'Скачать';
         row.append(button, download);
         if (candidate.warnings.length) {
-          const note = document.createElement('span'); note.textContent = candidate.warnings.join(' · '); row.append(note);
+          const note = document.createElement('span'); note.textContent = candidate.warnings.join(', '); row.append(note);
         }
         $('#song-results').append(row);
       }
