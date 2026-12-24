@@ -23,6 +23,107 @@
     return parts.map(n => String(n).padStart(2, '0')).join(':');
   }
 
+  const historyKey = 'potok.history.';
+  const clocks = [state.focus, state.timer, state.watch];
+  for (const c of clocks) {
+    if (c.started == null && (c.start !== null || c.elapsed > 0) &&
+        !(c === state.timer && c.start === null && c.elapsed >= duration(c))) {
+      c.started = (c.start ?? Date.now()) - c.elapsed;
+    }
+  }
+  if (state.notes) {
+    current().draft = state.notes;
+    delete state.notes;
+  }
+  const stamp = at => new Date(at).toLocaleString('ru-RU', {
+    day: '2-digit', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit'
+  });
+  function element(tag, text) {
+    const node = document.createElement(tag);
+    node.textContent = text;
+    return node;
+  }
+  function noteRow(note) {
+    const row = element('div', note.text);
+    row.className = 'journal-note';
+    const time = element('time', stamp(note.at) + (note.offset == null ? '' : '  ·  +' + format(Math.floor(note.offset / 1000))));
+    time.dateTime = new Date(note.at).toISOString();
+    row.prepend(time);
+    return row;
+  }
+  function draftStatus(c) {
+    $('draft-time').textContent = c.draft?.trim() && c.draftAt != null ? stamp(c.draftAt) : '';
+  }
+  function renderNotes() {
+    const c = current();
+    draftStatus(c);
+    $('notes').value = c.draft || '';
+    $('add-note').disabled = !$('notes').value.trim();
+    $('entries').replaceChildren(...(c.entries || []).map(noteRow));
+  }
+  function draftNote(c, now) {
+    return { text: c.draft.trim(), at: c.draftAt ?? now, offset: c.draftOffset ?? null };
+  }
+  function archive(c, end, completed = false) {
+    const notes = [...(c.entries || [])];
+    if (c.draft?.trim()) notes.unshift(draftNote(c, end));
+    if (c.started == null && !notes.length) return;
+    const record = {
+      phase: c.phase, start: c.started ?? notes.at(-1).at, end,
+      ms: c.started == null ? 0 : elapsed(c, end), completed,
+      tasks: state.tasks, notes, laps: c === state.watch ? state.laps : []
+    };
+    try {
+      localStorage.setItem(historyKey + end + '.' + c.phase + '.' + record.start, JSON.stringify(record));
+    } catch {
+      warn();
+      return false;
+    }
+    delete c.started;
+    delete c.entries;
+    delete c.draft;
+    delete c.draftAt;
+    delete c.draftOffset;
+    if (c === current()) renderNotes();
+    if ($('archive').open) renderHistory();
+  }
+  function renderHistory() {
+    const list = $('records');
+    list.replaceChildren();
+    let keys;
+    try {
+      keys = Object.keys(localStorage).filter(k => k.startsWith(historyKey)).sort().reverse();
+    } catch { warn(); return; }
+    if (!keys.length) list.append(element('p', 'Здесь появятся завершённые сессии.'));
+    for (const k of keys) {
+      const r = JSON.parse(localStorage.getItem(k));
+      const item = document.createElement('details');
+      const summary = element('summary', names[r.phase] + ' · ' + format(Math.floor(r.ms / 1000)) + ' · ' + stamp(r.start));
+      item.append(summary);
+      item.ontoggle = () => {
+        if (!item.open || item.children.length > 1) return;
+        item.append(element('small', (r.completed ? 'По таймеру' : 'Вручную') + ' · ' + stamp(r.end)));
+        for (const task of r.tasks) item.append(element('p', (task.done ? '✓ ' : '○ ') + task.text));
+        if (r.laps.length) item.append(element('p', 'Отсечки · ' + r.laps.map(ms => format(Math.floor(ms / 1000))).join(' · ')));
+        item.append(...r.notes.map(noteRow));
+      };
+      list.append(item);
+    }
+  }
+  $('history-open').onclick = () => { renderHistory(); $('archive').showModal(); };
+  function panel() {
+    $('workspace').hidden = !!state.hidden;
+    $('toggle-desk').setAttribute('aria-expanded', String(!state.hidden));
+    $('toggle-desk').querySelector('span').textContent = state.hidden ? 'Показать панель' : 'Скрыть панель';
+  }
+  $('toggle-desk').onkeydown = e => e.stopPropagation();
+  $('toggle-desk').onclick = () => {
+    state.hidden = !state.hidden;
+    panel();
+    save();
+  };
+  panel();
+
   function advance(clock, start) {
     if (clock.phase === 'focus') {
       clock.phase = clock.round === p.every ? 'long' : 'short';
@@ -41,6 +142,7 @@
     const now = Date.now();
     const { focus, timer } = state;
     if (timer.start !== null && elapsed(timer, now) >= duration(timer)) {
+      archive(timer, timer.start + duration(timer) - timer.elapsed, true);
       timer.start = null;
       timer.elapsed = duration(timer);
       $('notice').textContent = 'Время вышло';
@@ -50,7 +152,9 @@
       do {
         const end = focus.start + duration(focus) - focus.elapsed;
         const auto = focus.phase === 'focus' ? p.autoRest : p.autoWork;
+        archive(focus, end, true);
         advance(focus, auto ? end : null);
+        if (auto) focus.started = end;
       } while (focus.start !== null && elapsed(focus, now) >= duration(focus));
       $('notice').textContent = 'Pomodoro · ' + names[focus.phase];
       save();
@@ -79,10 +183,12 @@
     }
     const action = c.start !== null ? 'Пауза' : done ? 'Повторить' : c.elapsed ? 'Продолжить' : 'Старт';
     if ($('run').textContent !== action) $('run').textContent = action;
+    $('finish').disabled = c.started == null && !c.entries?.length && !c.draft?.trim();
     $('advance').disabled = watch && c.start === null;
   }
 
   function renderMode() {
+    renderNotes();
     const mode = state.mode;
     document.querySelectorAll('[data-mode]').forEach(b => {
       b.classList.toggle('on', b.dataset.mode === mode);
@@ -112,6 +218,7 @@
   });
   for (const b of $('phases').children) b.onclick = () => {
     if (state.focus.phase === b.dataset.phase) return;
+    if (state.focus.started != null) archive(state.focus, Date.now());
     Object.assign(state.focus, { phase: b.dataset.phase, elapsed: 0, start: null });
     $('notice').textContent = '';
     save();
@@ -126,12 +233,13 @@
       $('notice').textContent = 'Укажите хотя бы одну секунду';
       return;
     }
+    if (current().started != null) archive(current(), Date.now());
     for (const name of Object.keys(p)) {
       const input = fields[name];
       if (!input.matches(':disabled')) p[name] = input.type === 'checkbox' ? input.checked : +input.value;
     }
     edited = false;
-    state[state.mode] = fresh(state.mode);
+    Object.assign(current(), fresh(state.mode));
     $('preferences').open = false;
     $('notice').textContent = '';
     save();
@@ -148,6 +256,7 @@
     const now = Date.now();
     if (c.start === null) {
       if (c === state.timer && c.elapsed >= duration(c)) c.elapsed = 0;
+      c.started ??= now;
       c.start = now;
       $('preferences').open = false;
     } else {
@@ -158,15 +267,17 @@
     save();
     tick();
   };
-  $('restart').onclick = () => {
+  $('finish').onclick = $('restart').onclick = e => {
     const c = current();
+    const finishing = e.currentTarget === $('finish');
+    if ((c.started != null || finishing) && archive(c, Date.now()) === false) return;
     c.elapsed = 0;
     c.start = null;
     if (c === state.watch) {
       state.laps = [];
       renderLaps();
     }
-    $('notice').textContent = '';
+    $('notice').textContent = finishing ? 'Сессия сохранена' : '';
     save();
     tick();
   };
@@ -183,7 +294,10 @@
     if (c === state.watch) {
       state.laps.push(elapsed(c, Date.now()));
       renderLaps();
-    } else advance(c, null);
+    } else {
+      if (c.started != null) archive(c, Date.now());
+      advance(c, null);
+    }
     $('notice').textContent = '';
     save();
     tick();
@@ -224,8 +338,33 @@
     e.target.reset();
     $('task').focus();
   };
-  $('notes').value = state.notes;
-  $('notes').oninput = e => { state.notes = e.target.value; save(); };
+  $('notes').oninput = e => {
+    const c = current();
+    c.draft = e.target.value;
+    c.draftAt = Date.now();
+    draftStatus(c);
+    c.draftOffset = c.started == null ? null : elapsed(c, c.draftAt);
+    $('add-note').disabled = !c.draft.trim();
+    save();
+  };
+  $('add-note').onclick = () => {
+    const c = current();
+    if (!c.draft?.trim()) return;
+    const now = Date.now();
+    c.draftAt = now;
+    c.draftOffset = c.started == null ? null : elapsed(c, now);
+    (c.entries ??= []).unshift(draftNote(c, now));
+    c.draft = '';
+    renderNotes();
+    save();
+    $('notes').focus();
+  };
+  $('notes').onkeydown = e => {
+    if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+      e.preventDefault();
+      $('add-note').click();
+    }
+  };
   state.tasks.forEach(addRow);
   count();
   renderMode();
