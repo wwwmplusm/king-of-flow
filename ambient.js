@@ -1,7 +1,7 @@
 TRACKS.push(
   {
     id: 'cabinet',
-    level: 1.8,
+    level: 1.6,
     name: 'Тихий кабинет',
     subtitle: 'Комната, низкий дрон и редкое пианино',
     category: 'Фокус',
@@ -20,7 +20,7 @@ TRACKS.push(
       ag.connect(r.bus(0.55, 0.25, 0.2));
       r.s.pad = r.bus(0.45, 0.7);
       r.s.keys = r.bus(0.4, 0.75, 0.1);
-      r.s.paper = r.bus(0.5, 0.2);
+      r.s.paper = r.bus(0.32, 0.18);
       r.bed(r.bus(0.65, 0.4), [40, 47, 52], 0.02);
       r.s.chords = [[52, 59, 64, 71], [50, 57, 62, 69], [47, 54, 59, 66], [49, 56, 61, 68]];
       r.s.scale = [64, 66, 69, 71, 74, 76, 78];
@@ -39,7 +39,7 @@ TRACKS.push(
 
   {
     id: 'pink',
-    level: 1.45,
+    level: 1.34,
     name: 'Розовый шум',
     subtitle: 'Ровный розовый шум, фильтр медленно дышит',
     category: 'Фокус',
@@ -66,7 +66,7 @@ TRACKS.push(
 
   {
     id: 'glass',
-    level: 2.2,
+    level: 2.15,
     name: 'Стекло',
     subtitle: 'Разреженные колокола над длинным пэдом',
     category: 'Фокус',
@@ -75,8 +75,8 @@ TRACKS.push(
     bpm: 84,
     colors: ['#67e8f9', '#e0f2fe'],
     setup(r) {
-      r.s.glass = r.bus(0.35, 0.85, -0.15);
-      r.s.high = r.bus(0.3, 0.9, 0.25);
+      r.s.glass = r.bus(0.29, 0.70, -0.15);
+      r.s.high = r.bus(0.20, 0.60, 0.25);
       r.s.pad = r.bus(0.4, 0.65);
       r.s.scale = [60, 64, 67, 72, 74, 79, 72, 67];
       r.s.chords = [[48, 55, 60, 67], [46, 53, 58, 65], [43, 50, 55, 62], [45, 52, 57, 64]];
@@ -93,7 +93,7 @@ TRACKS.push(
 
   {
     id: 'strings',
-    level: 2.4,
+    level: 3.9,
     name: 'Струны',
     subtitle: 'Медленные квартетные аккорды, без ударных',
     category: 'Фокус',
@@ -123,7 +123,7 @@ TRACKS.push(
 
   {
     id: 'window',
-    level: 2.3,
+    level: 1.16,
     name: 'Дождь за окном',
     subtitle: 'Дождь по стеклу и низкий дрон, без птиц',
     category: 'Фокус',
@@ -141,7 +141,7 @@ TRACKS.push(
       rumble.connect(rlp);
       rlp.connect(rg);
       rg.connect(r.bus(1, 0));
-      r.s.drops = r.bus(0.45, 0.35);
+      r.s.drops = r.bus(0.29, 0.29);
       r.s.drone = r.bus(0.5, 0.55);
       r.s.chords = [[40, 47, 52], [38, 45, 50]];
     },
@@ -160,7 +160,7 @@ TRACKS.push(
 
   {
     id: 'cafe',
-    level: 1.7,
+    level: 3.28,
     name: 'Кафе',
     subtitle: 'Приглушённый гул зала и редкие аккорды',
     category: 'Фокус',
@@ -181,7 +181,7 @@ TRACKS.push(
       lp.connect(lgain);
       lgain.connect(r.bus(1, 0));
       r.s.keys = r.bus(0.4, 0.65, 0.1);
-      r.s.cups = r.bus(0.35, 0.7);
+      r.s.cups = r.bus(0.20, 0.47);
       r.s.prog = [
         [53, 57, 60, 64],
         [52, 55, 59, 62],
@@ -201,7 +201,7 @@ TRACKS.push(
 
   {
     id: 'softgrid',
-    level: 1.15,
+    level: .74,
     name: 'Мягкий пульс',
     subtitle: 'Тихая бочка и тёплый пэд, без сбивки',
     category: 'Фокус',
@@ -233,7 +233,7 @@ TRACKS.push(
 
   {
     id: 'depth',
-    level: 1.9,
+    level: 1.22,
     name: 'Глубина',
     subtitle: 'Суб-дрон и коричневый шум для долгой работы',
     category: 'Фокус',

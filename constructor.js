@@ -86,49 +86,35 @@ class NoiseRig {
     this.params = null;
     this.built = false;
     this.running = false;
-    this.token = 0;
     this.sources = [];
   }
 
   start(fadeIn = 1.2) {
-    this.token += 1;
     const fresh = !this.built;
     if (fresh) this.build();
     this.running = true;
     this.apply(this.params, fresh);
-    const t = this.ctx.currentTime, g = this.fade.gain;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(g.value, t);
-    g.linearRampToValueAtTime(1, t + fadeIn);
+    rampGain(this.fade.gain, 1, this.ctx.currentTime, fadeIn);
   }
 
   stop(fadeOut = 2.5) {
-    if (!this.built) return;
+    if (!this.running) return;
     this.running = false;
-    const token = this.token = this.token + 1;
-    const t = this.ctx.currentTime, g = this.fade.gain;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(g.value, t);
-    g.linearRampToValueAtTime(0, t + fadeOut);
-    setTimeout(() => {
-      if (this.token !== token) return;
-      this.teardown();
-    }, fadeOut * 1000 + 300);
-  }
-
-  teardown() {
-    for (const s of this.sources) { try { s.stop(); } catch (_) {} }
-    try { this.fade.disconnect(); } catch (_) {}
+    const t = this.ctx.currentTime;
+    rampGain(this.fade.gain, 0, t, fadeOut);
+    const fade = this.fade;
+    this.modLfo.onended = () => fade.disconnect();
+    for (const s of this.sources) s.stop(t + fadeOut);
     this.sources = [];
     this.built = false;
-    this.running = false;
   }
 
   setDepth(d) {
     if (!this.built || !this.params || !this.params.mod) return;
     const t = this.ctx.currentTime;
-    this.am.gain.setTargetAtTime(1 - d / 2, t, 0.1);
-    this.amDepth.gain.setTargetAtTime(d / 2, t, 0.1);
+    const [base, amount] = modulation(d);
+    this.am.gain.setTargetAtTime(base, t, .15);
+    this.amDepth.gain.setTargetAtTime(amount, t, .15);
   }
 
   apply(p, immediate) {
@@ -140,9 +126,9 @@ class NoiseRig {
       else param.setTargetAtTime(v, t, 0.08);
     };
     for (const kind of ['white', 'pink', 'brown']) {
-      const level = (p[kind] / 100) * 0.5;
+      const level = (p[kind] / 100) * (kind === 'white' ? .48 : .32);
       set(this.colors[kind].g.gain, level);
-      set(this.colors[kind].lg.gain, level * (p.drift / 100) * 0.45);
+      set(this.colors[kind].lg.gain, level * (p.drift / 100) * 0.32);
     }
     const bright = rigBrightHz(p.bright), low = Math.min(rigLowHz(p.lowcut), bright * 0.85);
     const nyq = this.ctx.sampleRate / 2;
@@ -160,14 +146,9 @@ class NoiseRig {
     set(this.wLR.gain, cross * norm);
     set(this.wRL.gain, cross * norm);
     set(this.modLfo.frequency, Math.max(p.mod, 0.05));
-    if (p.mod <= 0) {
-      set(this.am.gain, 1);
-      set(this.amDepth.gain, 0);
-    } else {
-      const d = this.e.depth;
-      set(this.am.gain, 1 - d / 2);
-      set(this.amDepth.gain, d / 2);
-    }
+    const [base, amount] = modulation(p.mod > 0 ? this.e.depth : 0);
+    set(this.am.gain, base);
+    set(this.amDepth.gain, amount);
   }
 
   build() {
@@ -183,7 +164,7 @@ class NoiseRig {
     this.modLfo.connect(this.amDepth);
     this.amDepth.connect(this.am.gain);
     this.am.connect(this.fade);
-    this.fade.connect(this.e.master);
+    this.fade.connect(this.e.mix);
 
     this.dry = keepStereo(ctx.createGain());
     this.dry.gain.value = 1;
@@ -192,7 +173,7 @@ class NoiseRig {
     this.reverb.buffer = this.e.impulse;
     this.dry.connect(this.am);
     this.wet.connect(this.reverb);
-    this.reverb.connect(this.am);
+    this.reverb.connect(this.fade);
 
     this.hp = keepStereo(ctx.createBiquadFilter());
     this.hp.type = 'highpass';

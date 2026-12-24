@@ -153,7 +153,7 @@ function vibrato(r, osc, t, dur, depth, rate = 5) {
 Object.assign(I, {
   upright(r, dest, m, t, vel = 0.6, dur = 0.5) {
     const f = mtof(m);
-    r.tone(dest, { f, t, gain: vel * 0.3, a: 0.008, hold: dur * 0.25, r: dur });
+    r.tone(dest, { f, t, gain: vel * 0.24, a: 0.008, hold: dur * 0.25, r: dur });
     r.tone(dest, { f: f * 2, type: 'triangle', t, gain: vel * 0.06, a: 0.004, r: dur * 0.4 });
     r.noiseHit(dest, { t, filter: 'bandpass', freq: Math.min(f * 5, 2000), q: 1.5, gain: vel * 0.03, r: 0.04 });
   },
@@ -262,7 +262,7 @@ const HOP_KITS = [{ kick: [0, 10], rim: false }, { kick: [0, 3, 10], rim: true }
 TRACKS.push(
   {
     id: 'jazzclub',
-    level: 2.4,
+    level: 1.98,
     name: 'Джаз-клуб',
     subtitle: 'Свинг-трио, контрабас, тарелка, фортепиано или вибрафон',
     category: 'Фокус',
@@ -273,10 +273,10 @@ TRACKS.push(
     colors: ['#eab308', '#b45309'],
     setup(r) {
       const s = r.s;
-      s.bass = r.bus(0.9, 0.1, -0.05);
-      s.drums = r.bus(0.7, 0.2, 0.25);
+      s.bass = r.bus(0.55, 0.12, -0.05);
+      s.drums = r.bus(0.44, 0.17, 0.2);
       s.comp = r.bus(0.5, 0.35, -0.2);
-      s.lead = r.bus(0.5, 0.45, 0.15);
+      s.lead = r.bus(0.39, 0.41, 0.15);
       s.bn = 38;
       s.solo = new Improv(65, 84);
       s.book = new Songbook(r, SWING, { bars: [48, 96], onTune: () => { s.voice = pick(['piano', 'vibes']); } });
@@ -315,7 +315,7 @@ TRACKS.push(
 
   {
     id: 'jazzhop',
-    level: 1.1,
+    level: .94,
     name: 'Джаз-хоп',
     subtitle: 'Пыльный бит, родес с девятыми, вибрафон',
     category: 'Фокус',
@@ -326,11 +326,11 @@ TRACKS.push(
     colors: ['#a16207', '#7c3aed'],
     setup(r) {
       const s = r.s;
-      s.drums = r.bus(0.85, 0.08);
+      s.drums = r.bus(0.60, 0.08);
       s.keys = r.bus(0.55, 0.4);
-      s.bass = r.bus(0.9, 0);
-      s.lead = r.bus(0.4, 0.6, 0.25);
-      s.vinyl = r.bus(1, 0);
+      s.bass = r.bus(0.56, 0.04);
+      s.lead = r.bus(0.33, 0.50, 0.2);
+      s.vinyl = r.bus(.55, 0);
       const hiss = r.loopNoise('pink'), hp = r.filter('highpass', 2500), g = r.gain(0.012);
       hiss.connect(hp);
       hp.connect(g);
@@ -346,7 +346,7 @@ TRACKS.push(
       }
       const c = s.c, low = pc => 36 + mod12(pc);
       if (i % 2) t += sd * 0.25;
-      if (s.kit.kick.includes(b) || (b === 7 && chance(0.25))) I.kick(r, s.drums, t, 0.65);
+      if (s.kit.kick.includes(b) || (b === 7 && chance(0.25))) I.kick(r, s.drums, t, 0.34);
       if (b === 4 || b === 12) s.kit.rim ? I.rim(r, s.drums, t, 0.09) : I.snare(r, s.drums, t, 0.16);
       if (b % 2 === 0) I.hat(r, s.drums, t, b % 4 === 0 ? 0.045 : 0.028);
       else if (chance(0.12)) I.hat(r, s.drums, t, 0.014);
@@ -363,13 +363,13 @@ TRACKS.push(
         if (s.voice === 'vibes') I.vibes(r, s.lead, m, t, 0.35);
         else I.ep(r, s.lead, m, t, 0.35, 0.8);
       }
-      if (chance(0.25)) r.noiseHit(s.vinyl, { t: t + rand(0, sd), filter: 'highpass', freq: 3000, gain: rand(0.005, 0.03), r: 0.004 });
+      if (chance(0.25)) r.noiseHit(s.vinyl, { t: t + rand(0, sd), filter: 'highpass', freq: 3000, gain: rand(0.003, 0.014), r: 0.004 });
     },
   },
 
   {
     id: 'modal',
-    level: 1.85,
+    level: 1.78,
     name: 'Модальный вечер',
     subtitle: 'Модальный джаз, кварты, лады, мягкий свинг',
     category: 'Фокус',
@@ -380,10 +380,10 @@ TRACKS.push(
     colors: ['#0ea5e9', '#1e3a8a'],
     setup(r) {
       const s = r.s;
-      s.bass = r.bus(0.9, 0.12);
-      s.drums = r.bus(0.6, 0.25, 0.25);
+      s.bass = r.bus(0.53, 0.12);
+      s.drums = r.bus(0.38, 0.22, 0.2);
       s.comp = r.bus(0.5, 0.45, -0.2);
-      s.lead = r.bus(0.45, 0.55, 0.2);
+      s.lead = r.bus(0.35, 0.46, 0.2);
       s.bn = 38;
       s.solo = new Improv(64, 82);
       s.book = new Songbook(r, MODAL, { onTune: () => { s.voice = pick(['vibes', 'piano']); } });
@@ -420,7 +420,7 @@ TRACKS.push(
 
   {
     id: 'bossa',
-    level: 2.0,
+    level: 1.72,
     name: 'Босса-нова',
     subtitle: 'Нейлоновая гитара, клаве, флейта',
     category: 'Расслабление',
@@ -432,9 +432,9 @@ TRACKS.push(
     setup(r) {
       const s = r.s;
       s.gtr = r.bus(0.6, 0.35, -0.1);
-      s.bass = r.bus(0.85, 0.1);
-      s.drums = r.bus(0.6, 0.25, 0.3);
-      s.lead = r.bus(0.45, 0.55, 0.2);
+      s.bass = r.bus(0.52, 0.1);
+      s.drums = r.bus(0.45, 0.20, 0.22);
+      s.lead = r.bus(0.31, 0.42, 0.2);
       s.solo = new Improv(69, 86);
       s.book = new Songbook(r, BOSSA);
     },
@@ -464,7 +464,7 @@ TRACKS.push(
 
   {
     id: 'ballad',
-    level: 1.8,
+    level: 1.60,
     name: 'Полночная баллада',
     subtitle: 'Медленный джаз, щётки, рояль, приглушённый духовой',
     category: 'Расслабление',
@@ -475,10 +475,10 @@ TRACKS.push(
     colors: ['#7c3aed', '#be185d'],
     setup(r) {
       const s = r.s;
-      s.bass = r.bus(0.85, 0.15);
-      s.drums = r.bus(0.5, 0.35, 0.2);
+      s.bass = r.bus(0.50, 0.15);
+      s.drums = r.bus(0.29, 0.25, 0.2);
       s.keys = r.bus(0.5, 0.55, -0.15);
-      s.lead = r.bus(0.45, 0.6, 0.15);
+      s.lead = r.bus(0.34, 0.48, 0.15);
       s.solo = new Improv(62, 79);
       s.book = new Songbook(r, BALLADS, { bars: [16, 32], onTune: () => { s.voice = pick(['horn', 'piano']); } });
     },

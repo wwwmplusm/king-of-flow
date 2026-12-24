@@ -1,5 +1,6 @@
 // Curated arrangements: different harmony, instrumentation, rhythm and density.
 (() => {
+  const levels = { piano: 3.8, guitar: 3.8, marimba: 3.9, ep: 3.6, pad: 2.05, bell: 3.95, pluck: 4 };
   const scenes = [
     ['felt-morning','Утро','piano',58,48,[0,5,9,7],0,0],
     ['felt-night','Ночные страницы','piano',66,45,[0,3,7,5],1,0],
@@ -30,11 +31,11 @@
     const pad = voice === 'pad';
     TRACKS.push({ id, name, category: 'Фокус', tags: ['Фон'], bpm, mod: 12,
       subtitle: `${({piano:'Мягкое пианино',guitar:'Нейлоновые струны',marimba:'Деревянная перкуссия',ep:'Электропиано',pad:'Медленные пэды',bell:'Редкие колокола',pluck:'Тихое арпеджио'})[voice]}, ${groove ? 'мягкий ритм' : 'без ударных'}`,
-      level: 1.1, colors: minor ? ['#8290aa','#b4a4c4'] : ['#baa88c','#91ad9c'],
+      level: levels[voice], colors: minor ? ['#8290aa','#b4a4c4'] : ['#baa88c','#91ad9c'],
       setup(r) {
-        r.s.keys = r.bus(.55, pad ? .65 : .4);
+        r.s.keys = r.bus(voice === 'bell' || voice === 'marimba' ? .43 : .53, pad ? .65 : .4);
         r.s.bass = r.bus(.65,.12);
-        r.s.drums = r.bus(.4,.12);
+        r.s.drums = r.bus(.30,.10);
         r.s.pad = r.bus(.4,.6);
       },
       step(r,i,t) {

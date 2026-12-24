@@ -1,3 +1,6 @@
+const PAD_IN = Float32Array.from({ length: 65 }, (_, i) => Math.sin(i * Math.PI / 128));
+const PAD_OUT = PAD_IN.slice().reverse();
+
 const I = {
   kick(r, dest, t, gain = 0.8) {
     const o = r.ctx.createOscillator(), g = r.ctx.createGain();
@@ -24,7 +27,11 @@ const I = {
     const f = r.filter('lowpass', cutoff, 0.4), g = r.ctx.createGain();
     f.connect(g);
     g.connect(dest);
-    const end = r.env(g.gain, t, 1, a, Math.max(0, dur - a), rel);
+    // Complementary fades bridge the chord boundary without a hole in the bed.
+    const overlap = Math.min(a, rel, dur * .9);
+    g.gain.setValueCurveAtTime(PAD_IN, t, overlap);
+    g.gain.setValueCurveAtTime(PAD_OUT, t + dur, overlap);
+    const end = t + dur + overlap;
     notes.forEach((m, i) => {
       const noteGain = gain * Math.pow(tilt, i);
       for (const d of [-spread, spread]) {
@@ -104,6 +111,7 @@ const I = {
 const TRACKS = [
   {
     id: 'deep',
+    level: .55,
     name: 'Глубокая работа',
     subtitle: 'Эмбиент-электроника, пэды и арпеджио',
     category: 'Фокус',
@@ -112,8 +120,8 @@ const TRACKS = [
     colors: ['#5b7cfa', '#9b5cf6'],
     setup(r) {
       r.s.pad = r.bus(0.6, 0.5);
-      r.s.arp = r.bus(0.35, 0.8);
-      r.s.bass = r.bus(0.9, 0.05);
+      r.s.arp = r.bus(0.29, 0.68);
+      r.s.bass = r.bus(0.72, 0.05);
       r.s.perc = r.bus(0.6, 0.2);
       r.s.prog = [
         { root: 45, notes: [57, 60, 64, 71] },
@@ -133,6 +141,7 @@ const TRACKS = [
 
   {
     id: 'lofi',
+    level: .84,
     name: 'Лоу-фай вечер',
     subtitle: 'Ленивый бит, электропиано, винил',
     category: 'Фокус',
@@ -140,10 +149,10 @@ const TRACKS = [
     bpm: 78,
     colors: ['#f59e0b', '#ef4444'],
     setup(r) {
-      r.s.drums = r.bus(0.85, 0.08);
+      r.s.drums = r.bus(0.62, 0.07);
       r.s.keys = r.bus(0.6, 0.35);
-      r.s.bass = r.bus(0.9, 0);
-      r.s.vinyl = r.bus(1, 0);
+      r.s.bass = r.bus(0.58, 0.04);
+      r.s.vinyl = r.bus(.55, 0);
       const hiss = r.loopNoise('pink'), hp = r.filter('highpass', 2500), g = r.gain(0.012);
       hiss.connect(hp);
       hp.connect(g);
@@ -160,8 +169,8 @@ const TRACKS = [
     step(r, i, t) {
       const sd = r.stepDur, b = i % 16, ch = r.s.prog[Math.floor(i / 16) % 4];
       if (i % 2) t += sd * 0.22;
-      if (b === 0 || b === 10 || (b === 7 && chance(0.3))) I.kick(r, r.s.drums, t, 0.7);
-      if (b === 4 || b === 12) I.snare(r, r.s.drums, t, 0.18);
+      if (b === 0 || b === 10 || (b === 7 && chance(0.3))) I.kick(r, r.s.drums, t, 0.36);
+      if (b === 4 || b === 12) I.snare(r, r.s.drums, t, 0.14);
       if (b % 2 === 0) I.hat(r, r.s.drums, t, b % 4 === 0 ? 0.05 : 0.03);
       else if (chance(0.15)) I.hat(r, r.s.drums, t, 0.015);
       if (b === 0) ch.notes.forEach((m, k) => I.ep(r, r.s.keys, m, t + k * 0.012, 0.55, 16 * sd * 0.8));
@@ -171,13 +180,13 @@ const TRACKS = [
         r.s.mi = clamp(r.s.mi + pick([-2, -1, 1, 2]), 0, r.s.mel.length - 1);
         I.ep(r, r.s.keys, r.s.mel[r.s.mi], t, 0.35, 0.8, 0.2);
       }
-      if (chance(0.25)) r.noiseHit(r.s.vinyl, { t: t + rand(0, sd), filter: 'highpass', freq: 3000, gain: rand(0.005, 0.03), r: 0.004 });
+      if (chance(0.25)) r.noiseHit(r.s.vinyl, { t: t + rand(0, sd), filter: 'highpass', freq: 3000, gain: rand(0.003, 0.014), r: 0.004 });
     },
   },
 
   {
     id: 'rain',
-    level: 2.6,
+    level: .82,
     name: 'Дождь в лесу',
     subtitle: 'Природа, дождь, птицы, мягкий дрон',
     category: 'Расслабление',
@@ -194,8 +203,8 @@ const TRACKS = [
       rumble.connect(rlp);
       rlp.connect(rug);
       rug.connect(r.bus(1, 0));
-      r.s.fx = r.bus(0.5, 0.6);
-      r.s.birds = r.bus(0.45, 0.7);
+      r.s.fx = r.bus(0.33, 0.48);
+      r.s.birds = r.bus(0.24, 0.45);
       r.s.drone = r.bus(0.5, 0.6);
       r.s.nextBird = r.ctx.currentTime + 2;
       r.s.chords = [[38, 45, 50], [36, 43, 48]];
@@ -217,7 +226,7 @@ const TRACKS = [
 
   {
     id: 'pulse',
-    level: 1.3,
+    level: .98,
     name: 'Импульс',
     subtitle: 'Кинематографичный синт, секвенсор',
     category: 'Фокус',
@@ -225,7 +234,7 @@ const TRACKS = [
     bpm: 116,
     colors: ['#ec4899', '#8b5cf6'],
     setup(r) {
-      const f = r.filter('lowpass', 1400, 7);
+      const f = r.filter('lowpass', 1400, 4);
       const lfo = r.drone('sine', 0.045), lg = r.gain(900);
       lfo.connect(lg);
       lg.connect(f.frequency);
@@ -240,7 +249,7 @@ const TRACKS = [
       r.withPan(dl, 0.5, out);
       r.s.arp = f;
       r.s.low = r.bus(0.8, 0.2);
-      r.s.drums = r.bus(0.8, 0.1);
+      r.s.drums = r.bus(0.61, 0.1);
       r.s.pad = r.bus(0.4, 0.7);
       r.s.prog = [
         { root: 28, notes: [52, 55, 59, 64] },
@@ -254,7 +263,7 @@ const TRACKS = [
       const sd = r.stepDur, b = i % 16, bar = Math.floor(i / 16), ch = r.s.prog[Math.floor(i / 32) % 4];
       const m = ch.notes[r.s.pat[b]] + (bar % 4 === 3 && b >= 8 ? 12 : 0);
       r.tone(r.s.arp, { f: mtof(m), type: 'sawtooth', t, gain: b % 4 === 0 ? 0.09 : 0.06, a: 0.003, r: sd * 1.6 });
-      if (b % 4 === 0) I.kick(r, r.s.drums, t, 0.45);
+      if (b % 4 === 0) I.kick(r, r.s.drums, t, 0.31);
       if (b % 4 === 2 && bar % 2) I.hat(r, r.s.drums, t, 0.03);
       if (i % 32 === 0) {
         I.pad(r, r.s.low, [ch.root + 12, ch.root + 24], t, 32 * sd, { gain: 0.05, cutoff: 350, a: 0.3, rel: 1 });
@@ -265,6 +274,7 @@ const TRACKS = [
 
   {
     id: 'techno',
+    level: 1.06,
     name: 'Минимал-техно',
     subtitle: 'Ровная бочка, бас на слабую долю, даб-аккорды',
     category: 'Фокус',
@@ -272,22 +282,22 @@ const TRACKS = [
     bpm: 124,
     colors: ['#22d3ee', '#6366f1'],
     setup(r) {
-      r.s.drums = r.bus(0.9, 0.05);
-      r.s.bass = r.bus(0.9, 0);
+      r.s.drums = r.bus(0.61, 0.12);
+      r.s.bass = r.bus(0.7, 0.05);
       const stab = r.filter('lowpass', 1200, 3);
       const lfo = r.drone('sine', 0.03), lg = r.gain(700);
       lfo.connect(lg);
       lg.connect(stab.frequency);
       const delay = r.ctx.createDelay(1), fb = r.gain(0.45);
       delay.delayTime.value = r.stepDur * 3;
-      const out = r.bus(0.5, 0.6);
+      const out = r.bus(0.5, 0.7);
       stab.connect(out);
       stab.connect(delay);
       delay.connect(fb);
       fb.connect(delay);
       r.withPan(delay, -0.4, out);
       r.s.stab = stab;
-      const air = r.loopNoise('pink'), hp = r.filter('highpass', 5000), ag = r.gain(0.006);
+      const air = r.loopNoise('pink'), hp = r.filter('highpass', 5000), ag = r.gain(0.012);
       air.connect(hp);
       hp.connect(ag);
       ag.connect(r.bus(0.6, 0.4));
@@ -298,12 +308,12 @@ const TRACKS = [
     },
     step(r, i, t) {
       const b = i % 16, bar = Math.floor(i / 16), ch = r.s.prog[Math.floor(i / 64) % 2];
-      if (b % 4 === 0) I.kick(r, r.s.drums, t, 0.75);
+      if (b % 4 === 0) I.kick(r, r.s.drums, t, 0.36);
       if (b % 4 === 2) {
         I.hat(r, r.s.drums, t, 0.045, true);
         I.synth(r, r.s.bass, ch.root + 12, t, { gain: 0.12, rel: 0.15, cutoff: 180, env: 900, fdec: 0.08, q: 6 });
       } else if (chance(0.7)) I.hat(r, r.s.drums, t, 0.012);
-      if (bar % 8 >= 2 && (b === 4 || b === 12)) I.clap(r, r.s.drums, t, 0.14);
+      if (bar % 8 >= 2 && (b === 4 || b === 12)) I.clap(r, r.s.drums, t, 0.097);
       if ([3, 7, 11, 14].includes(b) && chance(0.3)) {
         ch.notes.forEach(m => I.synth(r, r.s.stab, m, t, { gain: 0.035, rel: 0.2, cutoff: 600, env: 1500, fdec: 0.1, q: 2 }));
       }
@@ -312,6 +322,7 @@ const TRACKS = [
 
   {
     id: 'guitar',
+    recording: 'audio/mix/acoustic-',
     level: 8,
     name: 'Акустика',
     subtitle: 'Пальцевая гитара, шейкер',
@@ -343,6 +354,7 @@ const TRACKS = [
 
   {
     id: 'synthwave',
+    level: 1.44,
     name: 'Ночное шоссе',
     subtitle: 'Синтвейв, басовые восьмые, гулкий малый',
     category: 'Фокус',
@@ -350,13 +362,13 @@ const TRACKS = [
     bpm: 100,
     colors: ['#f43f5e', '#a855f7'],
     setup(r) {
-      r.s.drums = r.bus(0.8, 0.1);
-      r.s.snare = r.bus(0.6, 0.8);
-      r.s.bass = r.bus(0.9, 0);
-      r.s.pad = r.bus(0.4, 0.6);
+      r.s.drums = r.bus(0.55, 0.15);
+      r.s.snare = r.bus(0.44, 0.52);
+      r.s.bass = r.bus(0.82, 0.06);
+      r.s.pad = r.bus(0.63, 0.73);
       const delay = r.ctx.createDelay(1), fb = r.gain(0.4), lead = r.gain(1);
       delay.delayTime.value = r.stepDur * 3;
-      const out = r.bus(0.45, 0.5);
+      const out = r.bus(0.39, 0.56);
       lead.connect(out);
       lead.connect(delay);
       delay.connect(fb);
@@ -372,10 +384,14 @@ const TRACKS = [
     },
     step(r, i, t) {
       const sd = r.stepDur, b = i % 16, ch = r.s.prog[Math.floor(i / 32) % 4];
-      if (b === 0 || b === 8 || (b === 10 && chance(0.5))) I.kick(r, r.s.drums, t, 0.7);
-      if (b === 4 || b === 12) I.snare(r, r.s.snare, t, 0.22);
+      const kick = b === 0 || b === 8 || (b === 10 && chance(0.5));
+      if (kick) I.kick(r, r.s.drums, t, 0.32);
+      if (b === 4 || b === 12) I.snare(r, r.s.snare, t, 0.16);
       if (b % 2 === 0) I.hat(r, r.s.drums, t, 0.022);
-      if (b % 2 === 0) I.synth(r, r.s.bass, ch.root + (b % 4 ? 24 : 12), t, { gain: 0.09, rel: sd * 1.5, cutoff: 250, env: 1200, fdec: 0.12, q: 3 });
+      if (b % 2 === 0) I.synth(r, r.s.bass, ch.root + (b % 4 ? 24 : 12), t, {
+        // Leave room for the kick transient on coincident hits.
+        gain: 0.09, a: kick ? 0.022 : 0.003, rel: sd * 1.5, cutoff: 250, env: 1200, fdec: 0.12, q: 3,
+      });
       if (i % 32 === 0) I.pad(r, r.s.pad, ch.notes, t, 32 * sd, { gain: 0.012, cutoff: 1800, a: 0.8, rel: 1.5, spread: 12 });
       if (Math.floor(i / 16) % 2 === 1 && [0, 3, 6, 10, 12].includes(b) && chance(0.6)) {
         I.synth(r, r.s.lead, pick(ch.notes) + 12, t, { type: 'square', gain: 0.035, hold: sd, rel: sd * 2, cutoff: 1500, env: 1500, fdec: 0.2, q: 1 });
@@ -385,7 +401,7 @@ const TRACKS = [
 
   {
     id: 'marimba',
-    level: 3.8,
+    level: 1.5,
     name: 'Минимализм',
     subtitle: 'Маримбы в фазовом сдвиге, как у Стива Райха',
     category: 'Фокус',
@@ -411,7 +427,7 @@ const TRACKS = [
 
   {
     id: 'liquid',
-    level: 0.65,
+    level: .40,
     name: 'Ликвид',
     subtitle: 'Мягкий драм-н-бейс, саб-бас, тёплые аккорды',
     category: 'Фокус',
@@ -419,8 +435,8 @@ const TRACKS = [
     bpm: 172,
     colors: ['#06b6d4', '#84cc16'],
     setup(r) {
-      r.s.drums = r.bus(0.85, 0.08);
-      r.s.sub = r.bus(1, 0);
+      r.s.drums = r.bus(0.61, 0.08);
+      r.s.sub = r.bus(.77, 0);
       r.s.pad = r.bus(0.45, 0.6);
       r.s.keys = r.bus(0.4, 0.7, 0.2);
       r.s.prog = [
@@ -444,7 +460,7 @@ const TRACKS = [
 
   {
     id: 'noise',
-    level: 1.4,
+    level: .68,
     name: 'Чистый шум',
     subtitle: 'Коричневый шум и тихий дрон, без мелодии',
     category: 'Фокус',
@@ -467,7 +483,7 @@ const TRACKS = [
 
   {
     id: 'ocean',
-    level: 1.9,
+    level: .9,
     name: 'Ночной океан',
     subtitle: 'Волны и низкий дрон',
     category: 'Сон',
@@ -487,14 +503,14 @@ const TRACKS = [
       r.s.nextWave = r.ctx.currentTime + 0.5;
 
       r.bed(r.bus(0.5, 0.55), [38, 45, 50], 0.022);
-      r.s.bell = r.bus(0.3, 0.9);
+      r.s.bell = r.bus(0.16, 0.58);
     },
     step(r, i, t) {
       const w = r.s.wave;
       if (t >= r.s.nextWave) {
-        const rise = rand(3, 5), fall = rand(5, 8), peak = rand(0.35, 0.6);
+        const rise = rand(3, 5), fall = rand(5, 8), peak = rand(0.30, 0.44);
         w.wg.gain.setTargetAtTime(peak, t, rise / 3);
-        w.wg.gain.setTargetAtTime(0.06, t + rise, fall / 3);
+        w.wg.gain.setTargetAtTime(0.10, t + rise, fall / 3);
         w.lp.frequency.setTargetAtTime(rand(900, 1600), t, rise / 3);
         w.lp.frequency.setTargetAtTime(350, t + rise, fall / 3);
         w.fg.gain.setTargetAtTime(peak * 0.06, t + rise * 0.8, 0.6);
@@ -507,7 +523,7 @@ const TRACKS = [
 
   {
     id: 'piano',
-    level: 6,
+    level: 3.15,
     name: 'Пианино у окна',
     subtitle: 'Неспешное фортепиано, много воздуха',
     category: 'Расслабление',

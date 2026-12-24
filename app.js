@@ -1,11 +1,17 @@
 (() => {
   const engine = new Engine();
-  const DEPTHS = [0, 0.3, 0.55, 0.8];
+  const DEPTHS = Engine.depths;
   const $ = s => document.querySelector(s);
+  const audio = new Audio();
+  audio.preload = 'metadata';
+  engine.setVolume((+$('#vol').value / 100) ** 2);
+  let mediaBus = null, nativeGain = 0, loadedDepth, fadeTimer, pauseTimer;
 
   const SHUFFLE_MIN = [4, 8];
 
   let idx = 0, rt = null, playing = false, trackStart = 0, timerMin = 0, timerEnd = null, filter = '';
+  let recording = false, depth = 2, audioPosition = 0, audioOffset = 0, playRequest = 0;
+  let playbackError = '';
   let shuffle = localStorage.getItem('potok.shuffle') === '1', history = [], autoAt = null;
   let mode = 'track', rig = null;
   let rigParams = loadRig();
@@ -33,18 +39,18 @@
     play(p < 0 ? v[0] : v[(p + d + v.length) % v.length]);
   };
   const scheduleAuto = () => {
-    const live = mode === 'rig' ? rig && rig.running : rt;
+    const live = mode === 'rig' ? rig && rig.running : rt || recording;
     const hold = mode === 'track' && TRACKS[idx] && TRACKS[idx].study;
-    autoAt = shuffle && playing && !hold && engine.ctx && live ? engine.ctx.currentTime + rand(...SHUFFLE_MIN) * 60 : null;
+    autoAt = shuffle && playing && !hold && live ? playbackTime() + rand(...SHUFFLE_MIN) * 60 : null;
   };
   const setShuffle = on => {
     shuffle = on;
+    audio.loop = !on;
     localStorage.setItem('potok.shuffle', on ? '1' : '0');
     $('#shuffle').classList.toggle('on', on);
     scheduleAuto();
   };
 
-  const band = hz => hz >= 12 ? 'β-ритм' : hz >= 8 ? 'α-ритм' : hz >= 4 ? 'θ-ритм' : 'δ-ритм';
   const inkOn = hex => {
     const n = parseInt(hex.slice(1), 16);
     const lin = c => ((c /= 255) <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4);
@@ -160,7 +166,7 @@
     $('#title').textContent = tr.name;
     $('#subtitle').textContent = tr.subtitle;
     $('#tune').textContent = tr.tune || (rt && mode !== 'rig' ? rt.label : '');
-    $('#mod').textContent = tr.mod ? `Модуляция ${tr.mod} Гц, ${band(tr.mod)}` : 'Модуляция выкл';
+    $('#mod').textContent = depth && tr.mod ? `Пульсация ${tr.mod} Гц` : 'Пульсация выкл';
     document.querySelectorAll('#tracks button').forEach(b => b.classList.toggle('active', mode === 'track' && +b.dataset.k === idx));
     $('#play').classList.toggle('playing', playing);
     $('#play').setAttribute('aria-label', playing ? 'Пауза' : 'Играть');
@@ -171,71 +177,204 @@
     }
   }
 
+  function playbackTime() {
+    if (!recording) return engine.ctx?.currentTime ?? 0;
+    if (audio.readyState >= 1 && !audio.seeking) {
+      const position = audio.currentTime;
+      if (audio.loop && Number.isFinite(audio.duration) && audioPosition - position > audio.duration / 2) {
+        audioOffset += audio.duration;
+      }
+      audioPosition = position;
+    }
+    return audioOffset + audioPosition;
+  }
+
+  function transferTimer(previousTime, now) {
+    if (timerMin) {
+      const remaining = timerEnd === null ? timerMin * 60 : Math.max(0, timerEnd - previousTime);
+      timerEnd = now + remaining;
+    }
+  }
+
+  // With same-origin media, depth is a gain change on one continuous stream.
+  // Local file URLs need native playback of the four aligned masters.
+  function connectRecording() {
+    if (location.protocol === 'file:') return;
+    engine.init();
+    if (!engine.ctx.createMediaElementSource) return;
+    if (!mediaBus) {
+      const pulse = new ModulationStage(engine.ctx, TRACKS[idx], engine.depth);
+      const fade = engine.ctx.createGain();
+      fade.gain.value = 0;
+      engine.ctx.createMediaElementSource(audio).connect(pulse.input);
+      pulse.input.connect(fade);
+      fade.connect(engine.master);
+      mediaBus = { pulse, fade };
+      audio.volume = 1;
+    }
+    mediaBus.pulse.setDepth(engine.depth);
+  }
+
+  function fadeRecording(to, seconds, done) {
+    clearTimeout(fadeTimer);
+    if (mediaBus) {
+      rampGain(mediaBus.fade.gain, to, engine.ctx.currentTime, seconds);
+      if (done) fadeTimer = setTimeout(done, seconds * 1000 + 20);
+      return;
+    }
+    const start = performance.now(), from = nativeGain;
+    function step() {
+      const u = seconds ? Math.min(1, (performance.now() - start) / (seconds * 1000)) : 1;
+      nativeGain = from + (to - from) * u;
+      audio.volume = nativeGain * engine.volume;
+      if (u < 1) fadeTimer = setTimeout(step, 16);
+      else if (done) done();
+    }
+    step();
+  }
+
+  function setRecordingSource(position) {
+    fadeRecording(0, 0);
+    loadedDepth = mediaBus ? 0 : depth;
+    audio.src = TRACKS[idx].recording + loadedDepth + '.mp3';
+    audio.currentTime = audioPosition = position;
+    audio.loop = !shuffle;
+  }
+
+  function playRecording(fadeIn = .16) {
+    const request = ++playRequest;
+    clearTimeout(fadeTimer);
+    playbackError = '';
+    if (mediaBus) engine.wake();
+    else if (loadedDepth !== depth) {
+      // A pause can interrupt a native depth change while fading down.
+      playbackTime();
+      setRecordingSource(audioPosition);
+    }
+    if (audio.error) {
+      audio.load();
+      audio.currentTime = audioPosition;
+    }
+    playing = true;
+    updateUI();
+    audio.play().then(() => {
+      if (recording && playing && request === playRequest) fadeRecording(1, fadeIn);
+    }).catch(() => {
+      if (!recording || request !== playRequest) return;
+      playing = false;
+      playbackError = 'Не удалось запустить запись';
+      updateUI();
+      updatePlaybackTime();
+    });
+  }
+
+  function unloadRecording() {
+    audio.pause();
+    audio.removeAttribute('src');
+    audio.load();
+  }
+
+  function closeRecording() {
+    if (!recording) return;
+    recording = false;
+    ++playRequest;
+    fadeRecording(0, playing && !audio.paused ? 1.2 : 0, unloadRecording);
+  }
+
   function playRig() {
+    clearTimeout(pauseTimer);
+    const previousTime = playbackTime();
+    closeRecording();
+    playbackError = '';
     engine.init();
     if (!rig) rig = new NoiseRig(engine);
     rig.params = rigParams;
     const ctx = engine.ctx;
-    if (ctx.state === 'suspended') ctx.resume();
-    engine.master.gain.cancelScheduledValues(ctx.currentTime);
-    engine.master.gain.setTargetAtTime(engine.volume, ctx.currentTime, 0.05);
+    engine.wake();
     const cross = (rt && !rt.stopping) || (rig.running && playing);
-    if (rt && !rt.stopping) rt.stop(2.5);
+    if (rt && !rt.stopping) rt.stop(playing ? 2.5 : 0);
     const was = rig.running;
     rig.start(cross ? 2.5 : 1.2);
     if (!was) trackStart = ctx.currentTime;
     mode = 'rig';
     playing = true;
-    if (timerMin && !timerEnd) timerEnd = ctx.currentTime + timerMin * 60;
+    transferTimer(previousTime, ctx.currentTime);
     scheduleAuto();
     updateUI();
   }
 
   function play(k, remember = true) {
     if (k === undefined) return;
+    clearTimeout(pauseTimer);
+    const previousTime = playbackTime();
+    const hadTrack = rt || recording;
     mode = 'track';
+    playbackError = '';
+    if (remember && hadTrack && k !== idx) history = [...history, idx].slice(-50);
+    idx = (k + TRACKS.length) % TRACKS.length;
+    if (TRACKS[idx].recording) {
+      if (rt && !rt.stopping) rt.stop(playing ? 1.2 : 0);
+      if (rig && rig.built) rig.stop(playing ? 1.2 : 0);
+      connectRecording();
+      rt = null;
+      recording = true;
+      audioOffset = 0;
+      trackStart = 0;
+      setRecordingSource(0);
+      transferTimer(previousTime, 0);
+      playRecording(1.2);
+      scheduleAuto();
+      return;
+    }
+    closeRecording();
     engine.init();
     const ctx = engine.ctx;
-    if (remember && rt && k !== idx) history = [...history, idx].slice(-50);
-    idx = (k + TRACKS.length) % TRACKS.length;
     const cross = (rt && !rt.stopping) || (rig && rig.built);
-    if (rig && rig.built) rig.stop(2.5);
-    if (ctx.state === 'suspended') ctx.resume();
-    engine.master.gain.cancelScheduledValues(ctx.currentTime);
-    engine.master.gain.setTargetAtTime(engine.volume, ctx.currentTime, 0.05);
+    if (rig && rig.built) rig.stop(playing ? 2.5 : 0);
+    engine.wake();
     const fadeIn = cross ? 2.5 : 1.2;
-    if (rt && !rt.stopping) rt.stop(2.5);
+    if (rt && !rt.stopping) rt.stop(playing ? 2.5 : 0);
     rt = new TrackRuntime(engine, TRACKS[idx]);
     rt.start(fadeIn);
     trackStart = ctx.currentTime;
     playing = true;
-    if (timerMin && !timerEnd) timerEnd = ctx.currentTime + timerMin * 60;
+    transferTimer(previousTime, ctx.currentTime);
     scheduleAuto();
     updateUI();
   }
 
-  async function pause() {
-    if (!engine.ctx || !playing) return;
+  function pause() {
+    if (!playing) return;
     playing = false;
     updateUI();
-    engine.master.gain.setTargetAtTime(0, engine.ctx.currentTime, 0.08);
-    await new Promise(r => setTimeout(r, 400));
-    if (!playing) await engine.ctx.suspend();
+    if (recording) {
+      ++playRequest;
+      fadeRecording(0, .09, () => audio.pause());
+    } else if (!audio.paused) {
+      // Releasing a track during a crossfade also releases its outgoing stream.
+      fadeRecording(0, .09, unloadRecording);
+    }
+    if (!engine.ctx) return;
+    rampGain(engine.transport.gain, 0, engine.ctx.currentTime, .16);
+    pauseTimer = setTimeout(() => {
+      if (!playing) engine.ctx.suspend();
+    }, 200);
   }
 
-  async function resume() {
+  function resume() {
+    clearTimeout(pauseTimer);
+    if (recording) return playRecording();
     playing = true;
+    engine.wake();
     updateUI();
-    await engine.ctx.resume();
-    engine.master.gain.setTargetAtTime(engine.volume, engine.ctx.currentTime, 0.1);
   }
 
   function toggle() {
     if (mode === 'rig') {
-      if (!playing || !rig || !rig.running) return playRig();
-      return pause();
+      if (!rig?.running) return playRig();
+      return playing ? pause() : resume();
     }
-    if (!rt) return play(shuffle ? pick(visible()) : idx);
+    if (!rt && !recording) return play(shuffle ? pick(visible()) : idx);
     playing ? pause() : resume();
   }
 
@@ -266,18 +405,34 @@
 
   document.querySelectorAll('#depth button').forEach(b => b.onclick = () => {
     const v = +b.dataset.v;
+    if (v === depth) return;
+    depth = v;
     setSeg('depth', v);
     engine.setDepth(DEPTHS[v]);
     if (rig) rig.setDepth(DEPTHS[v]);
+    if (mediaBus) mediaBus.pulse.setDepth(engine.depth);
+    else if (recording) {
+      ++playRequest;
+      fadeRecording(0, playing ? .08 : 0, () => {
+        playbackTime();
+        setRecordingSource(audioPosition);
+        if (playing) playRecording();
+      });
+    }
+    updateUI();
   });
 
   document.querySelectorAll('#timer button').forEach(b => b.onclick = () => {
     timerMin = +b.dataset.v;
     setSeg('timer', timerMin);
-    timerEnd = timerMin && engine.ctx && playing ? engine.ctx.currentTime + timerMin * 60 : null;
+    const hasPlayback = recording || rt || (rig && rig.running);
+    timerEnd = timerMin && hasPlayback ? playbackTime() + timerMin * 60 : null;
   });
 
-  $('#vol').oninput = e => engine.setVolume(Math.pow(e.target.value / 100, 2));
+  $('#vol').oninput = e => {
+    engine.setVolume(Math.pow(e.target.value / 100, 2));
+    if (!mediaBus) audio.volume = nativeGain * engine.volume;
+  };
 
   document.addEventListener('keydown', e => {
     if (e.target.closest('input, textarea, .desk, #scene')) return;
@@ -300,12 +455,33 @@
     navigator.mediaSession.setActionHandler('play', () => {
       if (playing) return;
       if (mode === 'rig') return rig && rig.running ? resume() : playRig();
-      return rt ? resume() : play(idx);
+      return rt || recording ? resume() : play(idx);
     });
     navigator.mediaSession.setActionHandler('pause', pause);
     navigator.mediaSession.setActionHandler('nexttrack', () => shift(1));
     navigator.mediaSession.setActionHandler('previoustrack', () => shift(-1));
   }
+
+  audio.addEventListener('timeupdate', () => {
+    if (recording) updatePlaybackTime();
+  });
+  audio.addEventListener('ended', () => {
+    if (recording && audio.ended && playing) shift(1);
+  });
+  audio.addEventListener('pause', () => {
+    if (recording && playing && audio.paused && !audio.ended) {
+      playing = false;
+      updateUI();
+    }
+  });
+  audio.addEventListener('error', () => {
+    if (recording && audio.error) {
+      playing = false;
+      playbackError = 'Не удалось загрузить запись';
+      updateUI();
+      updatePlaybackTime();
+    }
+  });
 
   const cv = $('#viz'), g = cv.getContext('2d');
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -347,7 +523,7 @@
     }
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
     g.clearRect(0, 0, w, h);
-    if (live && engine.analyser) {
+    if (live && engine.analyser && (!recording || mediaBus)) {
       data ??= new Uint8Array(engine.analyser.frequencyBinCount);
       engine.analyser.getByteFrequencyData(data);
       level += (data.subarray(0, 64).reduce((a, b) => a + b, 0) / (64 * 255) - level) * .12;
@@ -360,30 +536,39 @@
     g.restore();
   }
 
+  function updatePlaybackTime() {
+    if (!recording && !rt && !rig) return;
+    const now = playbackTime();
+    const clock = fmt(now - trackStart);
+    const tune = mode === 'rig' ? rigTune(rigParams) : (rt?.label || '');
+    const next = playbackError || (autoAt ? `Дальше через ${fmt(autoAt - now)}` : '');
+    if ($('#clock').textContent !== clock) $('#clock').textContent = clock;
+    if ($('#tune').textContent !== tune) $('#tune').textContent = tune;
+    if ($('#upnext').textContent !== next) $('#upnext').textContent = next;
+    if (timerEnd !== null && now >= timerEnd) {
+      timerEnd = null;
+      timerMin = 0;
+      setSeg('timer', 0);
+      $('#session').textContent = 'Сессия завершена';
+      pause();
+      return;
+    }
+    if (timerEnd !== null) {
+      const remaining = `Осталось ${fmt(timerEnd - now)}`;
+      if ($('#session').textContent !== remaining) $('#session').textContent = remaining;
+    } else if ($('#session').textContent.startsWith('Осталось')) {
+      $('#session').textContent = '';
+    }
+    if (autoAt && playing && now >= autoAt) shift(1);
+  }
+
   function frame() {
     draw();
-    if (engine.ctx && (rt || rig)) {
-      const now = engine.ctx.currentTime;
-      $('#clock').textContent = fmt(now - trackStart);
-      const tune = mode === 'rig' ? rigTune(rigParams) : (rt ? rt.label : '');
-      if ($('#tune').textContent !== tune) $('#tune').textContent = tune;
-      $('#upnext').textContent = autoAt ? `Дальше через ${fmt(autoAt - now)}` : '';
-      if (autoAt && playing && now >= autoAt) shift(1);
-      if (timerEnd) {
-        $('#session').textContent = `Осталось ${fmt(timerEnd - now)}`;
-        if (now >= timerEnd) {
-          timerEnd = null;
-          timerMin = 0;
-          setSeg('timer', 0);
-          $('#session').textContent = 'Сессия завершена';
-          pause();
-        }
-      } else if ($('#session').textContent.startsWith('Осталось')) {
-        $('#session').textContent = '';
-      }
-    }
     requestAnimationFrame(frame);
   }
+
+  // Audio deadlines must still advance when visual frames are suspended.
+  setInterval(() => { if (playing) updatePlaybackTime(); }, 250);
 
   const canRemoveVocals = location.protocol === 'http:' && ['127.0.0.1', 'localhost'].includes(location.hostname);
   const studyModes = canRemoveVocals ? ['auto', 'stack', 'whole', 'one'] : ['stack', 'whole', 'one'];
@@ -614,7 +799,7 @@
   writeRig(rigParams);
 
   renderList();
-  setSeg('depth', 2);
+  setSeg('depth', depth);
   setSeg('timer', 0);
   document.querySelector('#filter button').classList.add('on');
   $('#shuffle').classList.toggle('on', shuffle);

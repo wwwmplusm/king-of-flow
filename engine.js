@@ -5,31 +5,66 @@ const pick = arr => arr[Math.floor(Math.random() * arr.length)];
 const chance = p => Math.random() < p;
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
+// The control sets peak-to-trough depth. Keep average power constant as it moves.
+function modulation(depth, category) {
+  const d = depth * (category === 'Сон' ? .35 : category === 'Расслабление' ? .6 : 1);
+  const ratio = d / (2 - d);
+  const base = 1 / Math.sqrt(1 + ratio * ratio / 2);
+  return [base, base * ratio];
+}
+
+function rampGain(param, target, time, duration) {
+  if (param.cancelAndHoldAtTime) param.cancelAndHoldAtTime(time);
+  else {
+    const value = param.value;
+    param.cancelScheduledValues(time);
+    param.setValueAtTime(value, time);
+  }
+  if (duration > 0) param.linearRampToValueAtTime(target, time + duration);
+  else param.setValueAtTime(target, time);
+}
+
+function overlapNoise(out, raw, fade) {
+  for (let i = 0; i < fade; i++) {
+    const angle = i / fade * Math.PI / 2;
+    out[i] = raw[i] * Math.sin(angle) + raw[out.length + i] * Math.cos(angle);
+  }
+}
+
 class Engine {
+  static depths = [0, .10, .22, .38];
+
   constructor() {
     this.ctx = null;
     this.active = [];
-    this.depth = 0.55;
-    this.volume = 0.8;
+    this.depth = Engine.depths[2];
+    this.volume = .8 ** 2;
   }
 
   init() {
     if (this.ctx) return;
     const ctx = this.ctx = new (window.AudioContext || window.webkitAudioContext)();
 
-    this.master = ctx.createGain();
-    this.master.gain.value = this.volume;
+    this.mix = ctx.createBiquadFilter();
+    this.mix.type = 'highpass';
+    this.mix.frequency.value = 25;
+    this.mix.Q.value = -3;
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -16;
     comp.knee.value = 12;
     comp.ratio.value = 3;
-    comp.attack.value = 0.01;
+    comp.attack.value = 0.005;
     comp.release.value = 0.25;
+    this.master = ctx.createGain();
+    this.master.gain.value = this.volume;
+    this.transport = ctx.createGain();
     this.analyser = ctx.createAnalyser();
     this.analyser.fftSize = 2048;
     this.analyser.smoothingTimeConstant = 0.82;
-    this.master.connect(comp);
-    comp.connect(this.analyser);
+    this.mix.connect(comp);
+    comp.connect(this.master);
+    this.master.connect(this.transport);
+    this.transport.connect(this.analyser);
     this.analyser.connect(ctx.destination);
 
     this.noise = {
@@ -37,10 +72,24 @@ class Engine {
       pink: this.makeNoise('pink'),
       brown: this.makeNoise('brown'),
     };
+    this.loops = {};
     this.beds = null;
     this.impulse = this.makeImpulse(3.8, 2.6);
 
     setInterval(() => this.tick(), 25);
+  }
+
+  noiseLoop(kind) {
+    if (!this.loops[kind]) {
+      const raw = this.noise[kind].getChannelData(0);
+      const fade = Math.floor(this.ctx.sampleRate * .35);
+      const loop = this.ctx.createBuffer(1, raw.length - fade, this.ctx.sampleRate);
+      const out = loop.getChannelData(0);
+      out.set(raw.subarray(0, out.length));
+      overlapNoise(out, raw, fade);
+      this.loops[kind] = loop;
+    }
+    return this.loops[kind];
   }
 
   makeNoise(kind) {
@@ -109,10 +158,7 @@ class Engine {
       }
       const out = buf.getChannelData(ch);
       for (let i = 0; i < len; i++) out[i] = raw[i];
-      for (let i = 0; i < fade; i++) {
-        const k = i / fade;
-        out[i] = raw[i] * k + raw[len + i] * (1 - k);
-      }
+      overlapNoise(out, raw, fade);
       let sum = 0, peak = 0;
       for (let i = 0; i < len; i++) {
         const s = out[i];
@@ -138,9 +184,17 @@ class Engine {
   }
 
   tick() {
-    const ahead = document.hidden ? 1.0 : 0.15;
+    const ahead = document.hidden ? 1.5 : 0.15;
     const until = this.ctx.currentTime + ahead;
-    for (const r of this.active) r.schedule(until);
+    for (const r of this.active) {
+      if (r.stopping && this.ctx.currentTime >= r.stopAt) r.dispose();
+      else r.schedule(until);
+    }
+  }
+
+  wake() {
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    rampGain(this.transport.gain, 1, this.ctx.currentTime, .12);
   }
 
   setDepth(d) {
@@ -151,6 +205,29 @@ class Engine {
   setVolume(v) {
     this.volume = v;
     if (this.ctx) this.master.gain.setTargetAtTime(v, this.ctx.currentTime, 0.05);
+  }
+}
+
+class ModulationStage {
+  constructor(ctx, def, depth) {
+    this.ctx = ctx;
+    this.category = def.category;
+    this.input = ctx.createGain();
+    this.depth = ctx.createGain();
+    this.lfo = ctx.createOscillator();
+    this.lfo.frequency.value = def.mod;
+    this.lfo.connect(this.depth);
+    this.depth.connect(this.input.gain);
+    const [base, amount] = modulation(depth, this.category);
+    this.input.gain.value = base;
+    this.depth.gain.value = amount;
+    this.lfo.start();
+  }
+
+  setDepth(d) {
+    const [base, amount] = modulation(d, this.category);
+    this.input.gain.setTargetAtTime(base, this.ctx.currentTime, .15);
+    this.depth.gain.setTargetAtTime(amount, this.ctx.currentTime, .15);
   }
 }
 
@@ -166,24 +243,16 @@ class TrackRuntime {
 
     this.fade = ctx.createGain();
     this.fade.gain.value = 0;
-    this.am = ctx.createGain();
-    this.amDepth = ctx.createGain();
-    this.lfo = ctx.createOscillator();
-    this.lfo.frequency.value = def.mod;
-    this.lfo.connect(this.amDepth);
-    this.amDepth.connect(this.am.gain);
-    this.am.gain.value = 1 - engine.depth / 2;
-    this.amDepth.gain.value = engine.depth / 2;
-
-    this.dry = ctx.createGain();
+    this.pulse = new ModulationStage(ctx, def, engine.depth);
+    this.dry = this.pulse.input;
     this.wet = ctx.createGain();
     this.reverb = ctx.createConvolver();
     this.reverb.buffer = engine.impulse;
-    this.dry.connect(this.am);
     this.wet.connect(this.reverb);
-    this.reverb.connect(this.am);
-    this.am.connect(this.fade);
-    this.fade.connect(engine.master);
+    // Leave the room tone steady under the pulsing direct signal.
+    this.reverb.connect(this.fade);
+    this.dry.connect(this.fade);
+    this.fade.connect(engine.mix);
 
     this.pitch = def.vary === false ? 1 : Math.pow(2, randInt(-2, 2) / 12);
     this.bpm = (def.bpm || 120) * rand(0.96, 1.04);
@@ -195,31 +264,32 @@ class TrackRuntime {
 
   start(fadeIn = 1.5) {
     const t = this.ctx.currentTime;
-    this.lfo.start(t);
     this.def.setup(this);
     this.fade.gain.setValueAtTime(0, t);
     this.fade.gain.linearRampToValueAtTime(this.def.level || 1, t + fadeIn);
     this.e.active.push(this);
+    this.e.tick();
   }
 
   stop(fadeOut = 2.5) {
     if (this.stopping) return;
     this.stopping = true;
-    const t = this.ctx.currentTime, g = this.fade.gain;
-    g.cancelScheduledValues(t);
-    g.setValueAtTime(g.value, t);
-    g.linearRampToValueAtTime(0, t + fadeOut);
+    const t = this.ctx.currentTime;
+    rampGain(this.fade.gain, 0, t, fadeOut);
     this.stopAt = t + fadeOut;
-    setTimeout(() => {
-      for (const s of this.sources) { try { s.stop(); } catch (_) {} }
-      try { this.lfo.stop(); } catch (_) {}
-      this.fade.disconnect();
-      this.e.active = this.e.active.filter(r => r !== this);
-    }, fadeOut * 1000 + 400);
+    for (const s of this.sources) s.stop(this.stopAt);
+    this.pulse.lfo.stop(this.stopAt);
+  }
+
+  dispose() {
+    this.fade.disconnect();
+    this.e.active = this.e.active.filter(r => r !== this);
   }
 
   schedule(until) {
-    if (this.stopping && this.ctx.currentTime > this.stopAt) return;
+    if (this.stopping) until = Math.min(until, this.stopAt);
+    // After timer throttling, resume the next beat without replaying a backlog.
+    if (this.nextTime < this.ctx.currentTime) this.nextTime = this.ctx.currentTime + .025;
     while (this.nextTime < until) {
       this.def.step(this, this.step, this.nextTime);
       this.nextTime += this.stepDur;
@@ -228,9 +298,7 @@ class TrackRuntime {
   }
 
   setDepth(d) {
-    const t = this.ctx.currentTime;
-    this.am.gain.setTargetAtTime(1 - d / 2, t, 0.1);
-    this.amDepth.gain.setTargetAtTime(d / 2, t, 0.1);
+    this.pulse.setDepth(d);
   }
 
   gain(v) {
@@ -263,7 +331,7 @@ class TrackRuntime {
 
   loopNoise(kind) {
     const src = this.ctx.createBufferSource();
-    src.buffer = this.e.noise[kind];
+    src.buffer = this.e.noiseLoop(kind);
     src.loop = true;
     src.start(this.ctx.currentTime, rand(0, src.buffer.duration));
     this.sources.push(src);
@@ -305,10 +373,11 @@ class TrackRuntime {
   }
 
   env(param, t, peak, a, hold, r) {
-    param.setValueAtTime(0.0001, t);
-    param.exponentialRampToValueAtTime(Math.max(peak, 0.0002), t + a);
+    param.setValueAtTime(0, t);
+    param.linearRampToValueAtTime(Math.max(peak, 0.0002), t + a);
     if (hold > 0) param.setValueAtTime(Math.max(peak, 0.0002), t + a + hold);
     param.exponentialRampToValueAtTime(0.0001, t + a + hold + r);
+    param.linearRampToValueAtTime(0, t + a + hold + r + .005);
     return t + a + hold + r;
   }
 

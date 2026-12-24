@@ -7,3 +7,5 @@ work.wav
 
 .venv-separation/
 personal/
+/masters/
+/tools/node_modules/

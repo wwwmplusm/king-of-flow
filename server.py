@@ -2,6 +2,7 @@
 import json
 import os
 from pathlib import Path
+import re
 import subprocess
 import sys
 import threading
@@ -59,7 +60,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header('Content-Length', str(len(body)))
         self.send_header('Cache-Control', 'no-store')
         self.end_headers()
-        self.wfile.write(body)
+        if self.command != 'HEAD':
+            self.wfile.write(body)
 
     def valid_host(self):
         return self.headers.get('Host') in {f'localhost:{PORT}', f'127.0.0.1:{PORT}'}
@@ -100,10 +102,58 @@ class Handler(SimpleHTTPRequestHandler):
             return self.reply(400, {'message': 'Не удалось загрузить файл.'})
         self.reply(202, {'id': key})
 
+    def recording(self, name):
+        root = ROOT / 'audio' / 'mix'
+        target = root / name
+        if not target.is_file() or target.resolve().parent != root:
+            return self.reply(404, {})
+        size = target.stat().st_size
+        start, end = 0, size - 1
+        requested = self.headers.get('Range', '')
+        match = re.fullmatch(r'bytes=([0-9]{0,18})-([0-9]{0,18})', requested)
+        if match:
+            first, last = match.groups()
+            if first:
+                start = int(first)
+                if last:
+                    end = min(end, int(last))
+            else:
+                start = max(0, size - int(last or 0))
+            if start > end:
+                self.send_response(416)
+                self.send_header('Content-Range', f'bytes */{size}')
+                self.send_header('Content-Length', '0')
+                self.end_headers()
+                return
+        self.send_response(206 if match else 200)
+        self.send_header('Content-Type', 'audio/mpeg')
+        self.send_header('Accept-Ranges', 'bytes')
+        if match:
+            self.send_header('Content-Range', f'bytes {start}-{end}/{size}')
+        self.send_header('Content-Length', str(end - start + 1))
+        self.end_headers()
+        if self.command == 'HEAD':
+            return
+        try:
+            with target.open('rb') as audio:
+                audio.seek(start)
+                remaining = end - start + 1
+                while remaining and (chunk := audio.read(min(remaining, 65536))):
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+        except (BrokenPipeError, ConnectionResetError):
+            pass  # A seek or track change cancelled this range.
+
+    def do_HEAD(self):
+        self.do_GET()
+
     def do_GET(self):
         if not self.valid_host():
             return self.reply(403, {})
         path = urlparse(self.path).path
+        recording = re.fullmatch(r'/audio/mix/(acoustic-[0-3]\.mp3)', path)
+        if recording:
+            return self.recording(recording[1])
         if path.startswith('/api/jobs/'):
             job = JOBS.get(path.rsplit('/', 1)[-1])
             return self.reply(200 if job else 404, job or {'message': 'Задание не найдено. Сервер мог перезапуститься.'})
@@ -121,6 +171,8 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header('Content-Length', str(target.stat().st_size))
         self.send_header('Cache-Control', 'no-cache')
         self.end_headers()
+        if self.command == 'HEAD':
+            return
         with target.open('rb') as file:
             self.copyfile(file, self.wfile)
 
